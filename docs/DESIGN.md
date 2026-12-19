@@ -2,8 +2,8 @@
 
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
-- **Versão do documento:** 0.7, de 19/12/2026
-- **Estado:** M0 e M1 encerrados em 19/12/2026. Próximo marco: M2, que depende de D7 (malhador), ainda pendente.
+- **Versão do documento:** 0.8, de 19/12/2026
+- **Estado:** M0 e M1 encerrados em 19/12/2026. M2 em andamento.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -51,7 +51,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D4 | Dependências e como obtê-las | lista da seção 3.4, via vcpkg em modo manifesto | M0 | **decidido** |
 | D5 | Tratamento de erros | exceções tipadas | M0 | **decidido** |
 | D6 | Unidades no JSON | objeto `value` + `unit` | M1 | **decidido** |
-| D7 | Malhador | recomendado: Gmsh 4.15.2, versão fixada | M2 | pendente |
+| D7 | Malhador | Gmsh 4.15.2 por porta própria do vcpkg, só a biblioteca com o módulo de malha | M2 | **decidido** |
 | D8 | Técnicas oferecidas na v0.1 | só o método não linear: Newton (padrão) ou ponto fixo | M2 | **decidido** |
 | D9 | Layout do HDF5 | recomendado: compatível com VTKHDF | M4 | pendente |
 | D10 | Interface gráfica | recomendado: uma base web para os três alvos | após v0.1 | pendente |
@@ -71,6 +71,11 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D24 | Comando `validate` | `azfem validate <arquivo>`, saídas 0, 1 e 2 | M1 | **decidido** |
 | D25 | Validador externo na CI | `jsonschema` do Python, 4.26.0 | M1 | **decidido** |
 | D26 | Chaves repetidas no JSON | erro de sintaxe | M1 | **decidido** |
+| D27 | Verificação do M2 | malhas estruturadas nos testes, um caso ponta a ponta pelo Gmsh, critérios de ordem | M2 | **decidido** |
+| D28 | Arcos no formato | adiados até uma geometria precisar | M2 | **decidido** |
+| D29 | Valor de μ₀ | CODATA 2022 | M2 | **decidido** |
+| D30 | Solver linear do M2 | recusa curva B-H; recebe `Problem` e `Mesh` | M2 | **decidido** |
+| D31 | WebAssembly | adiado até a versão web | M2 | **decidido** |
 
 ### D1. Nome
 
@@ -149,9 +154,23 @@ Nas duas opções, **não convergir não é erro**: é um estado do resultado, c
 
 ### D7. Malhador
 
+**Decidido:** Gmsh 4.15.2, obtido por uma porta própria do vcpkg em `ports/gmsh/`, que compila só a biblioteca estática com o módulo de malha.
+
+A porta oficial do vcpkg não serve, por dois motivos conferidos em 19/12/2026:
+
+- compila o Gmsh com `ENABLE_MESH=OFF`, isto é, sem gerar malha;
+- deixa ligado o `contrib/untangle`, que traz o HLBFGS ("para fins não comerciais") e o ICFS ("para uso interno em pesquisa"), códigos não livres e incompatíveis com a GPL.
+
+A porta própria é escrita do zero, porque a oficial é MIT e o projeto não copia código de outros programas. Ela desliga todo módulo opcional, menos o Mesh, o Eigen (o malhador 2D inverte matrizes) e o tinyobjloader (MIT, que o Gmsh 4.15.2 inclui sempre). O Gmsh usa o mesmo Eigen 5.0.1 do `core`, para não haver duas versões do Eigen no mesmo executável.
+
+- **Licença:** GPL-2.0-or-later, com exceção para Netgen, METIS, OpenCASCADE e ParaView, conferida no `LICENSE.txt` do código-fonte. É compatível com o GPL-3.0-or-later do programa.
+- **Teste de viabilidade:** compilou no MinGW em 3,2 minutos e gerou a malha do exemplo e a de um disco feito de arcos.
+- **CI:** continua sem cache (D15). Se a compilação do Gmsh levar uma tarefa da CI além de 20 minutos, a questão volta a Ericson.
+
 | Opção | A favor | Contra |
 |---|---|---|
-| **Gmsh 4.15.2** | Maduro, gera camadas estruturadas para o entreferro, GPL-2.0-or-later | Dependência grande |
+| **Gmsh 4.15.2, porta própria** | Maduro, gera camadas estruturadas para o entreferro, GPL-2.0-or-later | Dependência grande; a porta é mantida pelo projeto |
+| CGAL 6.2.1 (malhador 2D GPL-3.0-or-later, no vcpkg) | Já está no vcpkg | Só segmentos retos; puxa cerca de 30 pacotes do Boost, GMP e MPFR |
 | Gmsh 5.0.0 | API JavaScript oficial, malha 2D mais rápida | Lançado em 18/12/2026; os binários oficiais são AGPLv3 |
 | Triangle | Pequeno e rápido | A licença restringe distribuição comercial, o que conflita com a GPL |
 | Malhador próprio | Sem dependência | Meses de trabalho fora do objetivo |
@@ -330,6 +349,41 @@ Os testes do executável ficam em `tests/cli/`, porque leem arquivos.
 
 A RFC 8259 não define o que fazer nesse caso. O jsoncons fica com o primeiro valor e o Python com o último, sem aviso: um ponto repetido sumiria, e dois leitores entenderiam o mesmo arquivo de jeitos diferentes. A regra está na especificação, para que todo leitor recuse do mesmo modo.
 
+
+### D27. Verificação do M2
+
+**Decidido:**
+
+- Os casos 1 e 2 da seção 7 usam malhas estruturadas geradas nos próprios testes, com refino exato (h, h/2, h/4 e h/8). No caso 2, os nós ficam exatamente sobre os círculos.
+- Um teste ponta a ponta resolve o caso 1 a partir de um arquivo no formato, passando pelo Gmsh.
+- As normas usam a quadratura de Dunavant de grau 5, com 7 pontos.
+- A solução do caso 1 é somada como série simples, truncada com erro pelo menos 100 vezes menor que o da malha mais fina.
+
+| Caso | Critério |
+|---|---|
+| 1, malhas estruturadas | Ordem em L2 de A ≥ 1,9 |
+| 1, ponta a ponta pelo Gmsh | Ordem em L2 de A ≥ 1,8, com `mesh.size` = a/10, a/20 e a/40. A malha não estruturada oscila; o valor é medido antes de ser fixado e, se ficar abaixo, volta a Ericson. |
+| 2, malhas estruturadas | Ordem ≥ 1,9 para A em L2, ≥ 0,9 para B em L2 e ≥ 1,9 para o erro relativo da energia |
+
+### D28. Arcos no formato
+
+**Decidido:** adiados até que uma geometria precise deles. O caso 2 usa malha estruturada (D27), e nada no M2 exige arcos no arquivo de entrada.
+
+### D29. Valor de μ₀
+
+**Decidido:** μ₀ = 1,25663706127 × 10⁻⁶ N/A², valor recomendado pelo CODATA 2022 (NIST). Desde a revisão do SI de 2019, μ₀ é medido; o valor difere de 4π × 10⁻⁷, usado pelo FEMM, em 5,5 × 10⁻¹⁰. Fica em um único cabeçalho de constantes do `core`.
+
+### D30. Solver linear do M2
+
+**Decidido:**
+
+- `solve_magnetostatic` recebe só `Problem` e `Mesh`, porque as opções de solução já estão em `Problem` desde o M1 (seção 4.3).
+- No M2, um material com curva B-H é recusado com exceção tipada. O M3 tira a restrição. Usar só a inclinação inicial da curva seria convenção oculta.
+
+### D31. WebAssembly
+
+**Decidido:** a compilação do `core` em WebAssembly sai do M2 e volta quando a versão web for necessária (D10). As restrições do `core` na seção 3.2 continuam valendo, para que esse caminho siga aberto.
+
 ---
 
 ## 3. Arquitetura
@@ -368,11 +422,12 @@ Para servir a web, móvel e desktop, o `core`:
 CLAUDE.md
 LICENSE                      GPL-3.0-or-later
 README.md
-CMakeLists.txt  CMakePresets.json  vcpkg.json
+CMakeLists.txt  CMakePresets.json  vcpkg.json  vcpkg-configuration.json
 .clang-format  .clang-tidy  .gitignore  .gitattributes
 .github/workflows/ci.yml     CI (D15)
 .github/scripts/             scripts da CI
 docs/DESIGN.md  docs/logo.svg
+ports/gmsh/                  porta própria do Gmsh (D7)
 format/                      tudo aqui sob MIT
   LICENSE
   SPEC.md
@@ -394,7 +449,7 @@ tests/{unit,cli,verification,regression}/
 | Eigen | Álgebra linear esparsa | MPL-2.0 | 5.0.1 |
 | jsoncons | JSON e JSON Schema 2020-12 | BSL-1.0 | 1.9.0 |
 | HDF5 | Resultados | BSD-3-Clause | 2.3.0 |
-| Gmsh | Malha | GPL-2.0-or-later (o vcpkg informa LGPL, o que diverge do projeto) | 4.15.2 |
+| Gmsh | Malha | GPL-2.0-or-later, com exceção para Netgen, METIS, OpenCASCADE e ParaView | 4.15.2, por porta própria (D7) |
 | Catch2 | Testes | BSL-1.0; os scripts CMake de descoberta de testes são BSD-3-Clause | 3.16.1 |
 | jsonschema (Python) | Validador externo de `format/`, só na CI (D25) | MIT | 4.26.0, no PyPI |
 
@@ -453,10 +508,10 @@ struct SolverOptions {
     int max_iterations = 200;
 };
 
-[[nodiscard]] Solution solve_magnetostatic(const Problem& problem,
-                                           const Mesh& mesh,
-                                           const SolverOptions& options);
+[[nodiscard]] Solution solve_magnetostatic(const Problem& problem, const Mesh& mesh);
 ```
+
+As opções vêm de `problem.solver` (D30).
 
 - O método escolhe entre a matriz tangente e a secante na montagem. O resto do laço é comum.
 - Sem classe abstrata, sem registro e sem template. Um terceiro método significa mais um valor no `enum` e mais um ramo onde a matriz é montada. Se surgir um método que não caiba nesse laço, a estrutura será rediscutida.
@@ -561,8 +616,7 @@ Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapa
 
 ### M2. Magnetostática linear
 Malha pelo Gmsh, elemento P1, montagem e solver direto.
-- [ ] Casos 1 e 2 da seção 7 aprovados
-- [ ] `core` compila em WebAssembly na CI, sem Gmsh nem HDF5
+- [ ] Casos 1 e 2 da seção 7 aprovados, com os critérios da D27
 
 ### M3. Magnetostática não linear
 Curva B-H, ímãs, Newton e ponto fixo com busca linear.
@@ -589,7 +643,7 @@ Uma funcionalidade por vez, em ordem a decidir no fim do M4: SDK de leitura; ele
 |---|---|
 | Abstração antes da hora | Regras da seção 1.2; interface abstrata nova só com consulta |
 | Escopo grande para um desenvolvedor | v0.1 pequena, útil e publicada antes do resto |
-| HDF5 ou Gmsh difíceis de levar à web | Ficam fora do `core`, que é compilado em WebAssembly desde o M2 |
+| HDF5 ou Gmsh difíceis de levar à web | Ficam fora do `core`, que segue as restrições da seção 3.2; a compilação em WebAssembly volta à CI com a versão web (D31) |
 | Código GPL vazar para `format/` | Fronteira definida em D2, conferida em cada mudança na pasta |
 | Contaminação de licença | Nenhum código copiado de EFCAD, FEMM ou outros; toda dependência nova passa por consulta |
 
@@ -631,3 +685,10 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D26 | Chave repetida no mesmo objeto é erro de sintaxe | Nunca ignorar em silêncio; todos os leitores concordam |
 | 19/12/2026 | SPEC | Curva do contorno sem condição segue a condição natural ν ∂A/∂n = 0 | Consequência da formulação da seção 4.2, sem termo de contorno; confirmada por Ericson |
 | 19/12/2026 | M1 | Encerrado por Ericson, com os quatro critérios cumpridos e a CI verde no branch `m1` | Aceite do marco |
+| 19/12/2026 | D7 | Gmsh 4.15.2 por porta própria, só a biblioteca com o módulo de malha; sem módulos não livres | A porta oficial não gera malha e embute código não livre |
+| 19/12/2026 | D15 | A CI segue sem cache com o Gmsh; acima de 20 minutos por tarefa, a questão volta a Ericson | Medir antes de complicar |
+| 19/12/2026 | D27 | Casos 1 e 2 com malhas estruturadas nos testes, um ponta a ponta pelo Gmsh e critérios de ordem | Refino exato e geometria exata no caso 2 |
+| 19/12/2026 | D28 | Arcos no formato adiados | Nada no M2 precisa deles (YAGNI) |
+| 19/12/2026 | D29 | μ₀ do CODATA 2022 | Valor SI vigente |
+| 19/12/2026 | D30 | Solver do M2 recusa curva B-H e recebe `Problem` e `Mesh` | Sem convenção oculta; opções em um lugar só |
+| 19/12/2026 | D31 | WebAssembly adiado até a versão web; critério sai do M2 | Decisão de Ericson |

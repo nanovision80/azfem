@@ -37,7 +37,7 @@ Em desenvolvimento e **ainda sem versão utilizável**. O trabalho segue por mar
 |---|---|---|
 | **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | concluído |
 | **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | concluído |
-| **M2**, magnetostática linear | Malha, elemento P1, montagem e solver direto; núcleo compilado em WebAssembly | próximo |
+| **M2**, magnetostática linear | Malha pelo Gmsh, elemento P1, montagem e solver direto | em andamento |
 | **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | planejado |
 | **M4**, resultados (v0.1) | HDF5, VTU e comandos `run` e `export` | planejado |
 
