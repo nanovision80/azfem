@@ -1,3 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 /build/
 /CMakeUserPresets.json
+# Saídas do GetDP ao refazer a referência do caso 4 (tests/regression/case4/README.md).
+/tests/regression/case4/case4.pre
+/tests/regression/case4/case4.res
+/tests/regression/case4/energy.txt

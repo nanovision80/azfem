@@ -78,7 +78,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D31 | WebAssembly | adiado até a versão web | M2 | **decidido** |
 | D32 | Nó com condições de contorno diferentes | aceito se os potenciais forem iguais; erro se diferirem | M2 | **decidido** |
 | D33 | Interpolação da curva B-H | cúbica monótona de Fritsch e Carlson | M3 | **decidido** |
-| D34 | Programa de referência | GetDP 4.0.0 no lugar do FEMM | M3 | **decidido** |
+| D34 | Programa de referência | GetDP 4.0.0 no lugar do FEMM, na mesma malha | M3 | **decidido** |
 | D35 | Geometria dos casos 4 e 4.4 | o exemplo do formato, com 5 e 1000 A/mm²; ponto fixo com até 2000 iterações | M3 | **decidido** |
 | D36 | Verificação do M3 | coaxial com aço não linear e ímã cilíndrico, com ordem | M3 | **decidido** |
 | D37 | Conferência da tangente | diferenças centrais, passo e tolerância de 10⁻⁶ | M3 | **decidido** |
@@ -427,6 +427,8 @@ O FEMM 4.2 não serve: sua licença, a Aladdin Free Public License, não é livr
 - A referência é calculada uma vez e guardada em `tests/regression`, com programa, versão, malha e data. Os arquivos de entrada do GetDP ficam no repositório.
 - O GetDP não entra na CI.
 - Para comparar o solver, e não a escolha de interpolação, o GetDP recebe a curva B-H já interpolada pela D33, numa tabela densa.
+- Pelo mesmo motivo, o GetDP resolve na malha do exemplo gerada pelo nosso malhador e exportada no formato MSH 2.2. Com malhas diferentes, a comparação mediria a discretização: no caso 4, a energia converge com ordem perto de 1, por causa dos cantos reentrantes do aço, e na malha de 2 mm o erro de discretização é de cerca de 3%. A referência guarda o número de nós e de triângulos, e o teste confere que a malha é a mesma.
+- A malha e a tabela saem de um programa em `tests/regression`, compilado com o projeto e rodado à mão, que escreve só na saída padrão.
 
 ### D35. Geometria dos casos 4 e 4.4
 
@@ -649,7 +651,7 @@ Testei arquivos com esse arranjo no leitor do VTK 9.7.2, com o grupo extra prese
 1. Barra quadrada com J uniforme e A = 0 no contorno, com solução em série: ordem em L2 ≥ 1,9.
 2. Condutor cilíndrico com retorno coaxial: A, B e energia analíticos.
 3. Núcleo com entreferro: comparação com circuito magnético, só como ordem de grandeza.
-4. Núcleo saturado: comparação com o GetDP na mesma geometria (D34, D35).
+4. Núcleo saturado: comparação da energia com o GetDP na mesma malha e com a mesma curva B-H (D34, D35).
 5. Para rotação e correntes induzidas, no futuro: problema 30 do TEAM Workshop, motor de indução com solução analítica.
 6. Caso 2 com aço não linear no anel entre os condutores: A e B analíticos (D36).
 7. Ímã cilíndrico com magnetização transversal: A e B analíticos (D36).
@@ -770,3 +772,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D37 | Tangente contra diferenças centrais, passo e tolerância de 10⁻⁶ | Margem de 10⁴ sobre o erro esperado |
 | 19/12/2026 | D38 | Energia exata para a curva interpolada; recusada com ímãs no M3 | Coenergia só quando houver torque |
 | 19/12/2026 | D35 | Ponto fixo com até 2000 iterações no teste do caso 4; exemplo e padrão de 200 mantidos | Precisa de 571 iterações; mudar o padrão mudaria o formato |
+| 19/12/2026 | D34 | GetDP na malha do exemplo, exportada em MSH 2.2 por um programa em `tests/regression` | Comparar o solver, e não a discretização, que erra 3% em 2 mm |
