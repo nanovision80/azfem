@@ -98,3 +98,27 @@ TEST_CASE("caso 6: o coaxial com aço converge com ordem 2 nos dois métodos",
         CHECK(azfem::test::observed_order(induction_errors.at(2), induction_errors.at(3)) >= 0.9);
     }
 }
+
+TEST_CASE("caso 6: Newton e ponto fixo chegam à mesma solução", "[verification][case6]") {
+    // Critério do M3: diferença relativa abaixo de 1e-5 com tolerância 1e-8.
+    const auto mesh =
+        azfem::test::disc_mesh({{.region = "inner", .radius = cable.inner, .rings = 8},
+                                {.region = "gap", .radius = cable.outer_start, .rings = 8},
+                                {.region = "return", .radius = cable.outer_end, .rings = 8}},
+                               64);
+    auto problem = nonlinear_coaxial_problem(azfem::NonlinearMethod::newton);
+    problem.solver.tolerance = 1e-8;
+    const auto newton = azfem::solve_magnetostatic(problem, mesh);
+    problem.solver.nonlinear_method = azfem::NonlinearMethod::fixed_point;
+    const auto fixed_point = azfem::solve_magnetostatic(problem, mesh);
+    REQUIRE(newton.converged);
+    REQUIRE(fixed_point.converged);
+    double difference = 0.0;
+    double size = 0.0;
+    for (std::size_t i = 0; i < newton.potential.size(); ++i) {
+        const double delta = newton.potential.at(i) - fixed_point.potential.at(i);
+        difference += delta * delta;
+        size += newton.potential.at(i) * newton.potential.at(i);
+    }
+    CHECK(std::sqrt(difference / size) < 1e-5);
+}
