@@ -2,8 +2,8 @@
 
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
-- **Versão do documento:** 0.6, de 19/12/2026
-- **Estado:** M0 encerrado em 19/12/2026. Decisões do M1 fechadas; próximo marco: M1.
+- **Versão do documento:** 0.7, de 19/12/2026
+- **Estado:** M0 encerrado em 19/12/2026. M1 em andamento.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -62,6 +62,14 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D15 | Integração contínua | GitHub Actions: ubuntu-26.04 e windows-2025 | M0 | **decidido** |
 | D16 | Avisos, estilo e análise estática | avisos como erro, clang-format e clang-tidy 22, SPDX conferido na CI | M0 | **decidido** |
 | D17 | Titular dos direitos autorais | Ericson Norberto | M0 | **decidido** |
+| D18 | Texto do formato sob MIT | seção 5 e exemplo passam para `format/` | M1 | **decidido** |
+| D19 | Campos do formato 1.0 | obrigatoriedade, limites, identificadores e curva B-H | M1 | **decidido** |
+| D20 | Versão do formato | aceita 1.0.x; 1.0.0 congelada só na v0.1 | M1 | **decidido** |
+| D21 | Regras geométricas | laços em sequência, curvas só se tocam nas extremidades, tolerância 1e-9 | M1 | **decidido** |
+| D22 | Erros de entrada | uma exceção com todos os erros da primeira etapa que falhar | M1 | **decidido** |
+| D23 | Ida e volta | `Problem` e escrita em SI; texto idêntico na segunda volta | M1 | **decidido** |
+| D24 | Comando `validate` | `azfem validate <arquivo>`, saídas 0, 1 e 2 | M1 | **decidido** |
+| D25 | Validador externo na CI | `jsonschema` do Python, 4.26.0 | M1 | **decidido** |
 
 ### D1. Nome
 
@@ -249,6 +257,70 @@ Entra como campo novo, portanto não trava o M1.
 
 **Decidido:** Ericson Norberto, na linha de copyright de `format/LICENSE` (MIT). Os arquivos-fonte levam só o identificador SPDX.
 
+### D18. Texto do formato sob MIT
+
+**Decidido:** o texto da seção 5 deste documento e o exemplo da 5.2 passam para `format/SPEC.md` e `format/examples/`, sob MIT, com autorização de Ericson, único autor. A especificação é escrita em português e não cita o programa (D1).
+
+### D19. Campos do formato 1.0
+
+**Decidido:** obrigatoriedade e limites de cada campo como em `format/SPEC.md`. Em resumo:
+
+- `metadata` é opcional e só aceita `title` e `description`, textos.
+- `physics`, `depth` e `mesh.size` são obrigatórios; `holes` e `source` são opcionais.
+- Na versão 1.0, `physics` só aceita `magnetic`, `static` e `planar`; curvas só `segment`; fontes só `current_density`; condições só `dirichlet`.
+- Identificadores seguem `^[A-Za-z][A-Za-z0-9_-]*$`, porque servem depois como nomes na malha e no HDF5 e deixam os caminhos dos erros legíveis.
+- Curva B-H: `b` e `h` com o mesmo tamanho, pelo menos 2 pontos, o primeiro em (0, 0) escrito no arquivo, os dois estritamente crescentes. Um (0, 0) implícito seria convenção oculta.
+- `solver` é opcional; `tolerance` > 0 e `max_iterations` ≥ 1.
+
+### D20. Versão do formato
+
+**Decidido:** o programa aceita `1.0.x`. A versão é conferida antes do esquema, para que um arquivo mais novo receba uma mensagem clara, e não uma lista de campos desconhecidos.
+
+A 1.0.0 só fica congelada na publicação da v0.1. Até lá, os marcos M2 a M4 podem acrescentar campos a ela sem mudar a versão, como arcos para o caso 2 da seção 7 e ímãs (D13).
+
+### D21. Regras geométricas
+
+**Decidido:** regras que tornam simples e confiável conferir que as regiões não se sobrepõem:
+
+1. As curvas de um laço vêm em sequência, cada uma em qualquer sentido, sem repetição, e o laço fecha.
+2. Duas curvas só se tocam num ponto de extremidade em comum, pelo identificador.
+3. Cada furo fica dentro do laço externo da sua região.
+4. O início e o fim de um segmento são pontos diferentes.
+5. Cada curva tem no máximo uma condição de contorno.
+
+Com a regra 2, toda face do desenho encosta em algum segmento. Por isso basta testar dois pontos por segmento, um pouco à esquerda e um pouco à direita do meio: cada um deles pode estar dentro de no máximo uma região.
+
+**Tolerância geométrica:** 1e-9 vezes a diagonal da caixa que envolve todos os pontos. Fica cerca de 10⁶ vezes acima do erro de arredondamento das contas em `double` e muito abaixo de qualquer detalhe real: 1 nm numa máquina de 1 m.
+
+### D22. Erros de entrada
+
+**Decidido:** um único tipo de exceção, `InvalidInput`, que carrega a lista de pares {caminho, mensagem}. A leitura passa por quatro etapas, em ordem: sintaxe JSON, versão, esquema e significado. Relatam-se todos os erros da primeira etapa que falhar, porque a etapa de significado precisa de uma estrutura válida.
+
+- As mensagens produzidas pelo jsoncons, ou seja, os erros de esquema e o detalhe dos erros de sintaxe, ficam em inglês, por escolha de Ericson. As demais ficam em português.
+- Dentro da etapa de significado, as regras geométricas só rodam quando referências e laços estão corretos, para evitar erros em cascata.
+
+### D23. Ida e volta
+
+**Decidido:** o `Problem` fica em SI, e o escritor grava em SI, na ordem do esquema, com identificadores em ordem alfabética e o bloco `solver` sempre presente.
+
+"Regravado sem perda" significa que a segunda ida e volta produz texto idêntico, o que evita comparar ponto flutuante com `==`. Os valores convertidos conferem com o esperado dentro da tolerância relativa de 1e-15: uma conversão é uma multiplicação ou divisão, com erro de no máximo 1 ulp, cerca de 1,1e-16.
+
+### D24. Comando `validate`
+
+**Decidido:** `azfem validate <arquivo>`, sem biblioteca de argumentos.
+
+| Situação | Saída | Código |
+|---|---|---|
+| Arquivo válido | `válido`, na saída padrão | 0 |
+| Arquivo inválido | um erro por linha, `caminho: mensagem`, na saída de erro | 1 |
+| Uso errado ou arquivo ilegível | mensagem na saída de erro | 2 |
+
+Os testes do executável ficam em `tests/cli/`, porque leem arquivos.
+
+### D25. Validador externo na CI
+
+**Decidido:** o pacote Python `jsonschema` 4.26.0, MIT, conferido no repositório oficial. Um passo da CI copia só `format/` para outra pasta e valida os exemplos pelo draft 2020-12. É dependência só da CI.
+
 ---
 
 ## 3. Arquitetura
@@ -300,7 +372,7 @@ format/                      tudo aqui sob MIT
 src/core/{model,fem,solve,post}/
 src/io_json/  src/mesher_gmsh/  src/io_hdf5/
 apps/cli/
-tests/{unit,verification,regression}/
+tests/{unit,cli,verification,regression}/
 ```
 
 - Cada pasta só é criada no marco que precisar dela.
@@ -315,6 +387,7 @@ tests/{unit,verification,regression}/
 | HDF5 | Resultados | BSD-3-Clause | 2.3.0 |
 | Gmsh | Malha | GPL-2.0-or-later (o vcpkg informa LGPL, o que diverge do projeto) | 4.15.2 |
 | Catch2 | Testes | BSL-1.0; os scripts CMake de descoberta de testes são BSD-3-Clause | 3.16.1 |
+| jsonschema (Python) | Validador externo de `format/`, só na CI (D25) | MIT | 4.26.0, no PyPI |
 
 A escolha foi jsoncons, e não nlohmann/json, porque o validador usual deste para no draft 7 do JSON Schema.
 
@@ -658,3 +731,11 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | 3.2–3.4 | Relógio fora do `core`; arquivos de configuração na estrutura; licença do Catch2 corrigida | Completar as regras do `core` e a estrutura, e alinhar a licença do Catch2 ao repositório oficial |
 | 19/12/2026 | Riscos | Sai o risco de titularidade institucional | O projeto é pessoal, sem vínculo com instituição |
 | 19/12/2026 | M0 | Encerrado por Ericson, com os quatro critérios cumpridos e a CI verde no `main` | Aceite do marco |
+| 19/12/2026 | D18 | Seção 5 e exemplo passam para `format/`, sob MIT | Autorização do único autor; o DESIGN já previa a mudança |
+| 19/12/2026 | D19 | Campos, identificadores e curva B-H do formato 1.0 | Nenhuma convenção oculta; nomes reaproveitáveis na malha e no HDF5 |
+| 19/12/2026 | D20 | Aceita 1.0.x; 1.0.0 congelada na v0.1 | Mensagem clara para arquivo mais novo; sem versões que ninguém usou |
+| 19/12/2026 | D21 | Regras geométricas e tolerância de 1e-9 da diagonal | Conferência de sobreposição simples e confiável |
+| 19/12/2026 | D22 | `InvalidInput` com todos os erros da primeira etapa; mensagens do jsoncons em inglês | Escolha de Ericson para as mensagens; sem erros em cascata |
+| 19/12/2026 | D23 | Ida e volta em SI, com texto idêntico na segunda volta | Tudo em SI; nada de `==` em ponto flutuante |
+| 19/12/2026 | D24 | `azfem validate <arquivo>`, códigos 0, 1 e 2 | Interface mínima, sem dependência |
+| 19/12/2026 | D25 | `jsonschema` do Python como validador externo na CI | Prova que `format/` funciona sozinha |
