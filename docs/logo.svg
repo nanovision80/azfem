@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="titulo">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- Domínio circular com A = 0 no contorno. À esquerda, a malha de triângulos P1; à direita,
+       as linhas de A_z de um condutor em (82, 64): círculos de Apolônio entre o condutor e a
+       sua imagem em R²/d, que são a solução exata desse problema. -->
+  <title id="titulo">AZFEM</title>
+  <defs>
+    <clipPath id="esquerda"><rect x="0" y="0" width="64" height="128"/></clipPath>
+    <clipPath id="direita"><rect x="64" y="0" width="64" height="128"/></clipPath>
+    <linearGradient id="campo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="#0b2239"/>
+  <g clip-path="url(#esquerda)" fill="none" stroke="#5fb4e8" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M64 18 L41 24 L64 41 Z M41 24 L45 44 L64 41 M41 24 L24 41 L45 44 M24 41 L18 64 L40 65 Z
+             M45 44 L40 65 L64 64 Z M45 44 L64 41 L64 64 M18 64 L24 87 L40 65 M24 87 L45 85 L40 65
+             M45 85 L64 64 M45 85 L64 87 L64 64 M24 87 L41 104 L45 85 M41 104 L64 87 M41 104 L64 110 L64 87"/>
+  </g>
+  <g clip-path="url(#direita)" fill="none" stroke="url(#campo)" stroke-width="2.4">
+    <circle cx="81.36" cy="64" r="8.02"/>
+    <circle cx="79.38" cy="64" r="16.35"/>
+    <circle cx="75.92" cy="64" r="25.35"/>
+    <circle cx="70.64" cy="64" r="35.49"/>
+  </g>
+  <circle cx="82" cy="64" r="3" fill="#fde68a"/>
+  <line x1="64" y1="18" x2="64" y2="110" stroke="#5fb4e8" stroke-width="1.6"/>
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#e8f1f8" stroke-width="3.5"/>
+</svg>

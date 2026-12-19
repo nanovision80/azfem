@@ -290,7 +290,7 @@ CMakeLists.txt  CMakePresets.json  vcpkg.json
 .clang-format  .clang-tidy  .gitignore  .gitattributes
 .github/workflows/ci.yml     CI (D15)
 .github/scripts/             scripts da CI
-docs/DESIGN.md
+docs/DESIGN.md  docs/logo.svg
 format/                      tudo aqui sob MIT
   LICENSE
   SPEC.md
