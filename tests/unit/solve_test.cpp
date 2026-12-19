@@ -93,13 +93,30 @@ TEST_CASE("curva de contorno fora da malha é erro", "[solve]") {
                     azfem::SolveError);
 }
 
-TEST_CASE("nó com condições de contorno diferentes é erro", "[solve]") {
+TEST_CASE("nó com potenciais de contorno diferentes é erro", "[solve]") {
     // As curvas "bottom" e "left" dividem o canto (0, 0).
     auto problem = square_problem(0.0);
     problem.boundaries = {{.curves = {"bottom"}, .potential = 0.0},
                           {.curves = {"left"}, .potential = 1.0}};
     CHECK_THROWS_AS((void)azfem::solve_magnetostatic(problem, square_mesh(1.0, 2)),
                     azfem::SolveError);
+}
+
+TEST_CASE("condições diferentes com o mesmo potencial podem dividir um nó", "[solve]") {
+    // O contorno dividido em dois grupos, ambos com A = 0, equivale a um grupo só (DESIGN, D32).
+    auto split = square_problem(1e6);
+    split.boundaries = {{.curves = {"bottom", "right"}, .potential = 0.0},
+                        {.curves = {"top", "left"}, .potential = 0.0}};
+    auto single = square_problem(1e6);
+    single.boundaries = {{.curves = {"bottom", "right", "top", "left"}, .potential = 0.0}};
+    const auto mesh = square_mesh(1.0, 4);
+    const auto expected = azfem::solve_magnetostatic(single, mesh);
+    const auto solution = azfem::solve_magnetostatic(split, mesh);
+    const double scale = std::ranges::max(expected.potential);
+    for (std::size_t i = 0; i < mesh.nodes.size(); ++i) {
+        CHECK_THAT(solution.potential.at(i),
+                   WithinAbs(expected.potential.at(i), tolerance * scale));
+    }
 }
 
 TEST_CASE("parte do domínio sem potencial fixado é erro", "[solve]") {

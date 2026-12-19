@@ -11,7 +11,7 @@
 namespace azfem {
 
 // O sistema não pode ser resolvido: potencial sem condição em alguma parte do domínio, curva de
-// contorno fora da malha ou nó com condições de contorno diferentes.
+// contorno fora da malha ou nó com potenciais de contorno diferentes (D32).
 class SolveError : public std::runtime_error {
   public:
     using std::runtime_error::runtime_error;

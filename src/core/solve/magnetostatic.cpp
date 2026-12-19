@@ -11,6 +11,8 @@
 #include <Eigen/Sparse>
 #include <Eigen/SparseCholesky>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <vector>
@@ -25,16 +27,15 @@ namespace {
 // cerca de 10⁻¹⁶ do maior.
 constexpr double singular_pivot = 1e-12;
 
-struct FixedNode {
-    double potential = 0.0;
-    std::size_t boundary = 0; // condição de contorno que fixou o nó
-};
+// Dois potenciais impostos ao mesmo nó são iguais se diferirem em até 10⁻¹² do maior valor
+// absoluto: a conversão de unidade erra no máximo 1 ulp, e qualquer diferença com sentido físico
+// fica muito acima disso (DESIGN, D32).
+constexpr double same_potential = 1e-12;
 
 // Potencial imposto em cada nó pelas condições de Dirichlet.
-std::vector<std::optional<FixedNode>> fixed_nodes(const Problem& problem, const Mesh& mesh) {
-    std::vector<std::optional<FixedNode>> fixed(mesh.nodes.size());
-    for (std::size_t boundary = 0; boundary < problem.boundaries.size(); ++boundary) {
-        const auto& condition = problem.boundaries.at(boundary);
+std::vector<std::optional<double>> fixed_nodes(const Problem& problem, const Mesh& mesh) {
+    std::vector<std::optional<double>> fixed(mesh.nodes.size());
+    for (const auto& condition : problem.boundaries) {
         for (const auto& curve : condition.curves) {
             const auto nodes = mesh.curve_nodes.find(curve);
             if (nodes == mesh.curve_nodes.end() || nodes->second.empty()) {
@@ -43,12 +44,17 @@ std::vector<std::optional<FixedNode>> fixed_nodes(const Problem& problem, const 
             }
             for (const auto node : nodes->second) {
                 auto& entry = fixed.at(node);
-                // Duas condições no mesmo nó, como no canto entre duas curvas, ainda não têm regra.
-                if (entry.has_value() && entry->boundary != boundary) {
-                    throw SolveError("a curva \"" + curve +
-                                     "\" divide um ponto com outra condição de contorno");
+                // Um nó comum a duas condições, como o canto entre duas curvas, só é aceito se
+                // os potenciais forem iguais.
+                if (entry.has_value() &&
+                    std::abs(*entry - condition.potential) >
+                        same_potential *
+                            std::max(std::abs(*entry), std::abs(condition.potential))) {
+                    throw SolveError(
+                        "a curva \"" + curve +
+                        "\" divide um ponto com outra condição de potencial diferente");
                 }
-                entry = FixedNode{.potential = condition.potential, .boundary = boundary};
+                entry = condition.potential;
             }
         }
     }
@@ -94,7 +100,7 @@ Solution solve_magnetostatic(const Problem& problem, const Mesh& mesh) {
             for (std::size_t j = 0; j < 3; ++j) {
                 const auto& column_node = fixed.at(nodes.at(j));
                 if (column_node.has_value()) {
-                    right_side(row) -= matrix.at(i).at(j) * column_node->potential;
+                    right_side(row) -= matrix.at(i).at(j) * *column_node;
                 } else {
                     entries.emplace_back(row, unknown.at(nodes.at(j)), matrix.at(i).at(j));
                 }
@@ -119,8 +125,7 @@ Solution solve_magnetostatic(const Problem& problem, const Mesh& mesh) {
     solution.potential.reserve(mesh.nodes.size());
     for (std::size_t node = 0; node < mesh.nodes.size(); ++node) {
         const auto& entry = fixed.at(node);
-        solution.potential.push_back(entry.has_value() ? entry->potential
-                                                       : free_potential(unknown.at(node)));
+        solution.potential.push_back(entry.has_value() ? *entry : free_potential(unknown.at(node)));
     }
     return solution;
 }
