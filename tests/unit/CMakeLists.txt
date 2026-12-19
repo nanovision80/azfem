@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 add_executable(unit_tests
+    bh_interpolation_test.cpp
     example.cpp
     fem_test.cpp
     mesher_test.cpp

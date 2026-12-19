@@ -2,6 +2,7 @@
 
 # O core só depende do Eigen, e só nas fontes: os cabeçalhos públicos usam a biblioteca padrão.
 add_library(core
+    fem/bh_interpolation.cpp
     fem/reluctivity.cpp
     fem/triangle_p1.cpp
     post/fields.cpp
