@@ -3,7 +3,7 @@
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
 - **Versão do documento:** 0.7, de 19/12/2026
-- **Estado:** M0 encerrado em 19/12/2026. M1 em andamento.
+- **Estado:** M0 e M1 encerrados em 19/12/2026. Próximo marco: M2, que depende de D7 (malhador), ainda pendente.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -554,10 +554,10 @@ Repositório, licenças, CMake com presets, vcpkg, Catch2, formatação, anális
 
 ### M1. Formato de entrada
 Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapas e comando `validate`.
-- [ ] O exemplo de `format/examples/` é lido e regravado sem perda
-- [ ] Cada regra de unidades, evolução e validação de `format/SPEC.md` tem teste positivo e negativo, exceto a migração, que só existe quando houver uma segunda versão maior
-- [ ] Todos os erros de um arquivo são relatados juntos, com caminho
-- [ ] `format/` pode ser copiada sozinha e usada por um validador externo
+- [x] O exemplo de `format/examples/` é lido e regravado sem perda
+- [x] Cada regra de unidades, evolução e validação de `format/SPEC.md` tem teste positivo e negativo, exceto a migração, que só existe quando houver uma segunda versão maior
+- [x] Todos os erros de um arquivo são relatados juntos, com caminho
+- [x] `format/` pode ser copiada sozinha e usada por um validador externo
 
 ### M2. Magnetostática linear
 Malha pelo Gmsh, elemento P1, montagem e solver direto.
@@ -629,3 +629,5 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D24 | `azfem validate <arquivo>`, códigos 0, 1 e 2 | Interface mínima, sem dependência |
 | 19/12/2026 | D25 | `jsonschema` do Python como validador externo na CI | Prova que `format/` funciona sozinha |
 | 19/12/2026 | D26 | Chave repetida no mesmo objeto é erro de sintaxe | Nunca ignorar em silêncio; todos os leitores concordam |
+| 19/12/2026 | SPEC | Curva do contorno sem condição segue a condição natural ν ∂A/∂n = 0 | Consequência da formulação da seção 4.2, sem termo de contorno; confirmada por Ericson |
+| 19/12/2026 | M1 | Encerrado por Ericson, com os quatro critérios cumpridos e a CI verde no branch `m1` | Aceite do marco |
