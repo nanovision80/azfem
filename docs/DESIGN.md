@@ -2,8 +2,8 @@
 
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
-- **Versão do documento:** 0.8, de 19/12/2026
-- **Estado:** M0, M1 e M2 encerrados em 19/12/2026. Próximo marco: M3.
+- **Versão do documento:** 0.9, de 19/12/2026
+- **Estado:** M0, M1 e M2 encerrados em 19/12/2026. M3 em andamento.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -57,7 +57,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D10 | Interface gráfica | recomendado: uma base web para os três alvos | após v0.1 | pendente |
 | D11 | Nome definitivo | resolvida junto com D1 | – | **encerrada** |
 | D12 | SDK de leitura | depois da v0.1; linguagem e conteúdo a definir | após v0.1 | **adiado** |
-| D13 | Ímãs no formato de entrada | recomendado: remanência no material, direção na região | M3 | pendente |
+| D13 | Ímãs no formato de entrada | remanência e recuo no material, direção na região | M3 | **decidido** |
 | D14 | Ferramentas de compilação | só código aberto: GCC e Clang, MinGW-w64 no Windows, CMake ≥ 3.28, Ninja | M0 | **decidido** |
 | D15 | Integração contínua | GitHub Actions: ubuntu-26.04 e windows-2025 | M0 | **decidido** |
 | D16 | Avisos, estilo e análise estática | avisos como erro, clang-format e clang-tidy 22, SPDX conferido na CI | M0 | **decidido** |
@@ -77,6 +77,12 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D30 | Solver linear do M2 | recusa curva B-H; recebe `Problem` e `Mesh` | M2 | **decidido** |
 | D31 | WebAssembly | adiado até a versão web | M2 | **decidido** |
 | D32 | Nó com condições de contorno diferentes | aceito se os potenciais forem iguais; erro se diferirem | M2 | **decidido** |
+| D33 | Interpolação da curva B-H | cúbica monótona de Fritsch e Carlson | M3 | **decidido** |
+| D34 | Programa de referência | GetDP 4.0.0 no lugar do FEMM | M3 | **decidido** |
+| D35 | Geometria dos casos 4 e 4.4 | o exemplo do formato, com 5 e 1000 A/mm² | M3 | **decidido** |
+| D36 | Verificação do M3 | coaxial com aço não linear e ímã cilíndrico, com ordem | M3 | **decidido** |
+| D37 | Conferência da tangente | diferenças centrais, passo e tolerância de 10⁻⁶ | M3 | **decidido** |
+| D38 | Energia com curva B-H | ∫ w(B) dA exata para a curva interpolada; recusada com ímãs | M3 | **decidido** |
 
 ### D1. Nome
 
@@ -219,7 +225,16 @@ A PWA também evita depender da App Store.
 
 ### D13. Ímãs no formato de entrada
 
-O M3 prevê ímãs, mas o formato ainda não diz como descrevê-los. Falta decidir onde fica a direção de magnetização.
+**Decidido:** remanência e permeabilidade de recuo no material, direção de magnetização na região.
+
+```json
+"materials": { "ndfeb": { "magnetic": { "type": "magnet", "remanence": { "value": 1.2, "unit": "T" }, "mu_r": 1.05 } } },
+"regions": { "pole": { "outer": ["..."], "material": "ndfeb", "magnetization_direction": { "value": 90, "unit": "deg" } } }
+```
+
+- O ângulo é medido a partir de +x, no sentido anti-horário. As unidades de ângulo aceitas são `deg` e `rad`.
+- A direção é obrigatória em região de material ímã e proibida nas demais.
+- Uma só direção por região. A magnetização radial fica para quando uma máquina precisar dela.
 
 | Opção | A favor | Contra |
 |---|---|---|
@@ -392,6 +407,45 @@ A RFC 8259 não define o que fazer nesse caso. O jsoncons fica com o primeiro va
 
 - Iguais significa diferença de no máximo 10⁻¹² do maior valor absoluto. Os valores vêm do arquivo, e a conversão de unidade erra no máximo 1 ulp (cerca de 10⁻¹⁶); 10⁻¹² absorve isso e recusa qualquer diferença com sentido físico.
 - Potenciais diferentes no mesmo canto exigiriam uma regra no formato e ficam para quando um caso real precisar.
+
+
+### D33. Interpolação da curva B-H
+
+**Decidido:** H(B) é interpolado pela cúbica monótona de Fritsch e Carlson (F. N. Fritsch e R. E. Carlson, "Monotone piecewise cubic interpolation", SIAM J. Numer. Anal. 17 (1980) 238–246). A derivada é contínua, o que preserva a convergência quadrática do Newton. Acima do último ponto, H cresce com a inclinação do vácuo, ν₀ (seção 4.2).
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Fritsch e Carlson** | Monótona e com derivada contínua | Um pouco mais de código |
+| Linear por partes | Simples | Derivada descontínua: o Newton oscila perto dos pontos da curva |
+
+### D34. Programa de referência
+
+**Decidido:** GetDP 4.0.0 (GPL-2.0-or-later, licença conferida no código-fonte, 16/11/2026), dos mesmos autores do Gmsh, no lugar do FEMM.
+
+O FEMM 4.2 não serve: sua licença, a Aladdin Free Public License, não é livre; ele só roda no Windows; e embute o Triangle, que o projeto não pode usar.
+
+- A referência é calculada uma vez e guardada em `tests/regression`, com programa, versão, malha e data. Os arquivos de entrada do GetDP ficam no repositório.
+- O GetDP não entra na CI.
+- Para comparar o solver, e não a escolha de interpolação, o GetDP recebe a curva B-H já interpolada pela D33, numa tabela densa.
+
+### D35. Geometria dos casos 4 e 4.4
+
+**Decidido:** os dois usam o exemplo do formato (`format/examples/conductor_in_steel_box.json`): o caso 4 com os 5 A/mm² do exemplo, que saturam o aço, e o caso de saturação extrema da seção 4.4 com 1000 A/mm².
+
+### D36. Verificação do M3
+
+**Decidido:** dois casos novos na seção 7, com as ordens da D27 (≥ 1,9 para A em L2 e ≥ 0,9 para B em L2):
+
+- **Caso 6:** o caso 2 com aço não linear no anel entre os condutores. Pela lei de Ampère, H não depende do material; B sai da curva, e A de uma integral em uma dimensão. Roda com os dois métodos.
+- **Caso 7:** ímã cilíndrico com magnetização transversal e A = 0 na borda externa, com solução analítica da forma (C r + D/r) sin θ em cada camada.
+
+### D37. Conferência da tangente
+
+**Decidido:** a matriz tangente é comparada com diferenças centrais do resíduo, com passo de 10⁻⁶ relativo e tolerância relativa de 10⁻⁶. O erro esperado fica em torno de 10⁻¹⁰ (truncamento da ordem de 10⁻¹² e cancelamento da ordem de 10⁻¹⁰); um termo errado dá 10⁻² ou mais.
+
+### D38. Energia com curva B-H
+
+**Decidido:** W = profundidade × ∫ w(B) dA, com w(B) = ∫₀ᴮ H db calculada exatamente para a curva interpolada. Com ímãs, a energia é recusada no M3: a definição adequada, a coenergia, fica para quando houver torque.
 
 ---
 
@@ -586,15 +640,17 @@ Testei arquivos com esse arranjo no leitor do VTK 9.7.2, com o grupo extra prese
 |---|---|---|
 | Unidade | A peça funciona? | Catch2, sem arquivos nem rede |
 | Verificação | Resolvemos certo a equação? | Soluções analíticas e ordem de convergência |
-| Validação | O resultado bate com outro programa? | FEMM, com arquivos de referência guardados |
+| Validação | O resultado bate com outro programa? | GetDP (D34), com arquivos de referência guardados |
 | Regressão | Algo mudou sem querer? | Grandezas globais de casos fixos |
 
 **Casos previstos**
 1. Barra quadrada com J uniforme e A = 0 no contorno, com solução em série: ordem em L2 ≥ 1,9.
 2. Condutor cilíndrico com retorno coaxial: A, B e energia analíticos.
 3. Núcleo com entreferro: comparação com circuito magnético, só como ordem de grandeza.
-4. Núcleo saturado: comparação com FEMM na mesma geometria.
+4. Núcleo saturado: comparação com o GetDP na mesma geometria (D34, D35).
 5. Para rotação e correntes induzidas, no futuro: problema 30 do TEAM Workshop, motor de indução com solução analítica.
+6. Caso 2 com aço não linear no anel entre os condutores: A e B analíticos (D36).
+7. Ímã cilíndrico com magnetização transversal: A e B analíticos (D36).
 
 Todo número de referência registra origem, versão do programa e data. Nunca se ajusta uma tolerância para um teste passar sem consulta.
 
@@ -632,7 +688,8 @@ Curva B-H, ímãs, Newton e ponto fixo com busca linear.
 - [ ] Os dois métodos chegam à mesma solução, com diferença relativa abaixo de 1e-5 e tolerância 1e-8
 - [ ] A matriz tangente confere com diferenças finitas do resíduo
 - [ ] O caso de saturação extrema da seção 4.4 (1000 A/mm²) converge com os dois métodos
-- [ ] Caso 4 com diferença de energia abaixo de 1% em relação ao FEMM
+- [ ] Caso 4 com diferença de energia abaixo de 1% em relação ao GetDP (D34)
+- [ ] Casos 6 e 7 da seção 7 com as ordens da D36
 
 ### M4. Resultados: v0.1
 HDF5, VTU e comandos `run` e `export`.
@@ -703,3 +760,10 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D31 | WebAssembly adiado até a versão web; critério sai do M2 | Decisão de Ericson |
 | 19/12/2026 | D32 | Nó de condições diferentes aceito com potenciais iguais; erro se diferirem | Cobre o contorno dividido em grupos com o mesmo potencial, sem regra nova no formato |
 | 19/12/2026 | M2 | Encerrado por Ericson, com os casos 1 e 2 aprovados e a CI verde (tag `m2`) | Aceite do marco |
+| 19/12/2026 | D13 | Remanência e recuo no material, direção na região, ângulo em `deg` ou `rad` | Um material serve a todos os polos |
+| 19/12/2026 | D33 | Curva B-H pela cúbica monótona de Fritsch e Carlson | Derivada contínua para o Newton |
+| 19/12/2026 | D34 | GetDP 4.0.0 no lugar do FEMM como programa de referência | O FEMM não é livre, só roda no Windows e embute o Triangle |
+| 19/12/2026 | D35 | Casos 4 e 4.4 no exemplo do formato | Geometria já validada, sem arquivo novo |
+| 19/12/2026 | D36 | Casos 6 e 7 com ordem de convergência | Toda formulação nova contra solução analítica |
+| 19/12/2026 | D37 | Tangente contra diferenças centrais, passo e tolerância de 10⁻⁶ | Margem de 10⁴ sobre o erro esperado |
+| 19/12/2026 | D38 | Energia exata para a curva interpolada; recusada com ímãs no M3 | Coenergia só quando houver torque |

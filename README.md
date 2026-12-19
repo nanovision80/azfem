@@ -38,7 +38,7 @@ Em desenvolvimento e **ainda sem versão utilizável**. O trabalho segue por mar
 | **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | concluído |
 | **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | concluído |
 | **M2**, magnetostática linear | Malha pelo Gmsh, elemento P1, montagem e solver direto | concluído |
-| **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | próximo |
+| **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | em andamento |
 | **M4**, resultados (v0.1) | HDF5, VTU e comandos `run` e `export` | planejado |
 
 A v0.1 resolve magnetostática não linear 2D, sem rotação. Depois dela, entram uma funcionalidade por vez, em ordem ainda a decidir: periodicidade, rotação e torque, interface web, regimes harmônico e transitório, circuitos elétricos, perdas no ferro e análise térmica.
