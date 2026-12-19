@@ -2,10 +2,13 @@
 
 #include "exact_solutions.hpp"
 
+#include "core/fem/bh_interpolation.hpp"
 #include "core/model/constants.hpp"
 #include "core/model/problem.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <numbers>
 
 namespace azfem::test {
@@ -99,6 +102,144 @@ double coaxial_energy(const Coaxial& cable) {
         (end * end * end * end * std::log(end / start) / (difference * difference)) -
         (((3.0 * end * end) - (start * start)) / (4.0 * difference));
     return vacuum_permeability * cable.current * cable.current / (4.0 * std::numbers::pi) * bracket;
+}
+
+} // namespace azfem::test
+
+namespace azfem::test {
+
+namespace {
+
+// B tal que H(B) = `field`, por bissecção: a curva é estritamente crescente. Acima do último
+// ponto, H cresce com a inclinação do vácuo (format/SPEC.md, seção 7). Sessenta divisões levam o
+// intervalo a cerca de 10⁻¹⁸ T.
+double inverse_field(const BhInterpolation& curve, double field) {
+    if (field >= curve.h.back()) {
+        return curve.b.back() + ((field - curve.h.back()) * vacuum_permeability);
+    }
+    double low = 0.0;
+    double high = curve.b.back();
+    for (int halving = 0; halving < 60; ++halving) {
+        const double middle = (low + high) / 2.0;
+        if (field_strength(curve, middle) < field) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    return (low + high) / 2.0;
+}
+
+// B_θ no anel de aço: H_θ = I/(2πr) pela lei de Ampère, e B pela curva.
+double gap_induction(const NonlinearCoaxial& cable, double radius) {
+    return inverse_field(cable.steel, cable.cable.current / (2.0 * std::numbers::pi * radius));
+}
+
+// Passos da tabela de A no anel. Simpson erra da ordem de Δr⁴ por passo, e a interpolação linear
+// entre os pontos da tabela erra cerca de Δr² |dB/dr| / 8, perto de 10⁻¹¹ Wb/m com estes valores:
+// dez mil vezes abaixo do erro da malha mais fina.
+constexpr std::size_t gap_steps = 4000;
+
+} // namespace
+
+NonlinearCoaxial nonlinear_coaxial(const Coaxial& cable, const BhCurve& steel) {
+    NonlinearCoaxial result{
+        .cable = cable, .steel = interpolate(steel), .gap_radius = {}, .gap_potential = {}};
+    const double start = cable.inner;
+    const double end = cable.outer_start;
+    const double step = (end - start) / static_cast<double>(gap_steps);
+    result.gap_radius.resize(gap_steps + 1);
+    result.gap_potential.resize(gap_steps + 1);
+    for (std::size_t k = 0; k <= gap_steps; ++k) {
+        result.gap_radius.at(k) = start + (step * static_cast<double>(k));
+    }
+    // A(b) vem da camada de retorno, que é ar; daí para dentro, A(r) = A(b) + ∫_r^b B_θ dr.
+    result.gap_potential.back() = coaxial_potential(cable, {.x = end, .y = 0.0});
+    for (std::size_t k = gap_steps; k-- > 0;) {
+        const double inner = result.gap_radius.at(k);
+        const double outer = result.gap_radius.at(k + 1);
+        const double simpson =
+            (outer - inner) / 6.0 *
+            (gap_induction(result, inner) + (4.0 * gap_induction(result, (inner + outer) / 2.0)) +
+             gap_induction(result, outer));
+        result.gap_potential.at(k) = result.gap_potential.at(k + 1) + simpson;
+    }
+    return result;
+}
+
+double nonlinear_coaxial_potential(const NonlinearCoaxial& cable, Point point) {
+    const double radius = std::hypot(point.x, point.y);
+    const double inner = cable.cable.inner;
+    if (radius >= cable.cable.outer_start) {
+        return coaxial_potential(cable.cable, point);
+    }
+    if (radius < inner) {
+        // Condutor interno, de ar: o mesmo trecho parabólico do caso 2, a partir de A(a).
+        return cable.gap_potential.front() +
+               (vacuum_permeability * cable.cable.current * ((inner * inner) - (radius * radius)) /
+                (4.0 * std::numbers::pi * inner * inner));
+    }
+    const double step = cable.gap_radius.at(1) - cable.gap_radius.at(0);
+    const auto index =
+        std::min(static_cast<std::size_t>((radius - inner) / step), cable.gap_radius.size() - 2);
+    const double fraction = (radius - cable.gap_radius.at(index)) / step;
+    return cable.gap_potential.at(index) +
+           (fraction * (cable.gap_potential.at(index + 1) - cable.gap_potential.at(index)));
+}
+
+Vector2 nonlinear_coaxial_induction(const NonlinearCoaxial& cable, Point point) {
+    const double radius = std::hypot(point.x, point.y);
+    if (radius < cable.cable.inner || radius >= cable.cable.outer_start) {
+        return coaxial_induction(cable.cable, point);
+    }
+    const double azimuthal = gap_induction(cable, radius);
+    return {.x = -azimuthal * point.y / radius, .y = azimuthal * point.x / radius};
+}
+
+// Ímã cilíndrico com B_r na direção +x: em cada camada, A = (C r + D/r) sin θ, que satisfaz
+// ∇²A = 0. Dentro (r < a), A = K₁ r sin θ, regular na origem; fora, A = K₂ (r − c²/r) sin θ, que
+// se anula em r = c. A continuidade de A e de H_θ = ν (B_θ − B_rθ) em r = a, com B_θ = −∂A/∂r e
+// B_rθ = −B_r sin θ, dá
+//   K₁ = K₂ (1 − c²/a²),   K₂ = ν_m B_r / (ν_m (1 − c²/a²) − ν₀ (1 + c²/a²)).
+// Sem a borda (c → ∞), K₁ → B_r / (1 + μ_r): o campo do cilindro magnetizado no espaço livre.
+namespace {
+
+double magnet_outer_coefficient(const MagnetCylinder& magnet) {
+    const double magnet_reluctivity = 1.0 / (vacuum_permeability * magnet.mu_r);
+    const double air_reluctivity = 1.0 / vacuum_permeability;
+    const double ratio = (magnet.outer * magnet.outer) / (magnet.radius * magnet.radius);
+    return magnet_reluctivity * magnet.remanence /
+           ((magnet_reluctivity * (1.0 - ratio)) - (air_reluctivity * (1.0 + ratio)));
+}
+
+} // namespace
+
+double magnet_cylinder_potential(const MagnetCylinder& magnet, Point point) {
+    const double outer_coefficient = magnet_outer_coefficient(magnet);
+    const double radius_squared = (point.x * point.x) + (point.y * point.y);
+    const double outer_squared = magnet.outer * magnet.outer;
+    if (radius_squared < magnet.radius * magnet.radius) {
+        const double inner_coefficient =
+            outer_coefficient * (1.0 - (outer_squared / (magnet.radius * magnet.radius)));
+        return inner_coefficient * point.y; // K₁ r sin θ = K₁ y
+    }
+    return outer_coefficient * (point.y - (outer_squared * point.y / radius_squared));
+}
+
+// B = (∂A/∂y, −∂A/∂x): dentro, (K₁, 0); fora, com A = K₂ (y − c² y / r²),
+//   B_x = K₂ (1 − c² (x² − y²) / r⁴),   B_y = −2 K₂ c² x y / r⁴.
+Vector2 magnet_cylinder_induction(const MagnetCylinder& magnet, Point point) {
+    const double outer_coefficient = magnet_outer_coefficient(magnet);
+    const double radius_squared = (point.x * point.x) + (point.y * point.y);
+    const double outer_squared = magnet.outer * magnet.outer;
+    if (radius_squared < magnet.radius * magnet.radius) {
+        return {.x = outer_coefficient * (1.0 - (outer_squared / (magnet.radius * magnet.radius))),
+                .y = 0.0};
+    }
+    const double fourth = radius_squared * radius_squared;
+    return {.x = outer_coefficient *
+                 (1.0 - (outer_squared * ((point.x * point.x) - (point.y * point.y)) / fourth)),
+            .y = -2.0 * outer_coefficient * outer_squared * point.x * point.y / fourth};
 }
 
 } // namespace azfem::test

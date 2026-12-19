@@ -5,6 +5,8 @@ add_executable(verification_tests
     coaxial_test.cpp
     end_to_end_test.cpp
     exact_solutions.cpp
+    magnet_cylinder_test.cpp
+    nonlinear_coaxial_test.cpp
     square_bar_test.cpp)
 target_link_libraries(verification_tests PRIVATE io_json mesher_gmsh test_support test_main)
 catch_discover_tests(verification_tests)
