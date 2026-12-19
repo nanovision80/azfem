@@ -76,6 +76,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D29 | Valor de μ₀ | CODATA 2022 | M2 | **decidido** |
 | D30 | Solver linear do M2 | recusa curva B-H; recebe `Problem` e `Mesh` | M2 | **decidido** |
 | D31 | WebAssembly | adiado até a versão web | M2 | **decidido** |
+| D32 | Nó com condições de contorno diferentes | aceito se os potenciais forem iguais; erro se diferirem | M2 | **decidido** |
 
 ### D1. Nome
 
@@ -383,6 +384,14 @@ A RFC 8259 não define o que fazer nesse caso. O jsoncons fica com o primeiro va
 ### D31. WebAssembly
 
 **Decidido:** a compilação do `core` em WebAssembly sai do M2 e volta quando a versão web for necessária (D10). As restrições do `core` na seção 3.2 continuam valendo, para que esse caminho siga aberto.
+
+
+### D32. Nó com condições de contorno diferentes
+
+**Decidido:** quando duas entradas de `boundaries` fixam o mesmo nó, como no canto entre duas curvas, o solver aceita se os potenciais forem iguais e lança `SolveError` se diferirem.
+
+- Iguais significa diferença de no máximo 10⁻¹² do maior valor absoluto. Os valores vêm do arquivo, e a conversão de unidade erra no máximo 1 ulp (cerca de 10⁻¹⁶); 10⁻¹² absorve isso e recusa qualquer diferença com sentido físico.
+- Potenciais diferentes no mesmo canto exigiriam uma regra no formato e ficam para quando um caso real precisar.
 
 ---
 
@@ -692,3 +701,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D29 | μ₀ do CODATA 2022 | Valor SI vigente |
 | 19/12/2026 | D30 | Solver do M2 recusa curva B-H e recebe `Problem` e `Mesh` | Sem convenção oculta; opções em um lugar só |
 | 19/12/2026 | D31 | WebAssembly adiado até a versão web; critério sai do M2 | Decisão de Ericson |
+| 19/12/2026 | D32 | Nó de condições diferentes aceito com potenciais iguais; erro se diferirem | Cobre o contorno dividido em grupos com o mesmo potencial, sem regra nova no formato |
