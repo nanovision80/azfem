@@ -70,6 +70,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D23 | Ida e volta | `Problem` e escrita em SI; texto idêntico na segunda volta | M1 | **decidido** |
 | D24 | Comando `validate` | `azfem validate <arquivo>`, saídas 0, 1 e 2 | M1 | **decidido** |
 | D25 | Validador externo na CI | `jsonschema` do Python, 4.26.0 | M1 | **decidido** |
+| D26 | Chaves repetidas no JSON | erro de sintaxe | M1 | **decidido** |
 
 ### D1. Nome
 
@@ -320,6 +321,12 @@ Os testes do executável ficam em `tests/cli/`, porque leem arquivos.
 ### D25. Validador externo na CI
 
 **Decidido:** o pacote Python `jsonschema` 4.26.0, MIT, conferido no repositório oficial. Um passo da CI copia só `format/` para outra pasta e valida os exemplos pelo draft 2020-12. É dependência só da CI.
+
+### D26. Chaves repetidas no JSON
+
+**Decidido:** uma chave repetida no mesmo objeto é erro na etapa de sintaxe, com o caminho do objeto e a linha.
+
+A RFC 8259 não define o que fazer nesse caso. O jsoncons fica com o primeiro valor e o Python com o último, sem aviso: um ponto repetido sumiria, e dois leitores entenderiam o mesmo arquivo de jeitos diferentes. A regra está na especificação, para que todo leitor recuse do mesmo modo.
 
 ---
 
@@ -619,3 +626,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D23 | Ida e volta em SI, com texto idêntico na segunda volta | Tudo em SI; nada de `==` em ponto flutuante |
 | 19/12/2026 | D24 | `azfem validate <arquivo>`, códigos 0, 1 e 2 | Interface mínima, sem dependência |
 | 19/12/2026 | D25 | `jsonschema` do Python como validador externo na CI | Prova que `format/` funciona sozinha |
+| 19/12/2026 | D26 | Chave repetida no mesmo objeto é erro de sintaxe | Nunca ignorar em silêncio; todos os leitores concordam |
