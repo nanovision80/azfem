@@ -1,0 +1,14 @@
+{
+  "name": "gmsh",
+  "version": "4.15.2",
+  "description": "Gmsh, só a biblioteca estática com o módulo de malha (DESIGN, D7).",
+  "homepage": "https://gmsh.info",
+  "license": "GPL-2.0-or-later",
+  "dependencies": [
+    "eigen3",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    }
+  ]
+}
