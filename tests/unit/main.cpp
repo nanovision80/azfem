@@ -50,6 +50,6 @@ int wmain(int argc, wchar_t** argv) {
 
 #else
 
-int main(int argc, char* argv[]) { return Catch::Session().run(argc, argv); }
+int main(int argc, char** argv) { return Catch::Session().run(argc, argv); }
 
 #endif
