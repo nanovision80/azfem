@@ -436,7 +436,7 @@ format/                      tudo aqui sob MIT
 src/core/{model,fem,solve,post}/
 src/io_json/  src/mesher_gmsh/  src/io_hdf5/
 apps/cli/
-tests/{unit,cli,verification,regression}/
+tests/{common,unit,cli,verification,regression}/
 ```
 
 - Cada pasta só é criada no marco que precisar dela.
