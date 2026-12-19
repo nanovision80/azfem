@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Verificação contra soluções analíticas e ordem de convergência (DESIGN, seção 7 e D27).
+add_executable(verification_tests
+    coaxial_test.cpp
+    end_to_end_test.cpp
+    exact_solutions.cpp
+    square_bar_test.cpp)
+target_link_libraries(verification_tests PRIVATE io_json mesher_gmsh test_support test_main)
+catch_discover_tests(verification_tests)
