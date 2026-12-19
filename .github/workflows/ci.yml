@@ -43,21 +43,27 @@ jobs:
   windows:
     name: Windows (MinGW-w64 g++)
     runs-on: windows-2025
+    # Fora do Git Bash: ele põe o mingw64\bin do Git, com libstdc++ de outra versão, antes do
+    # MSYS2 no PATH, e o executável do teste falha ao carregar (0xc0000139).
+    defaults:
+      run:
+        shell: pwsh
     env:
       CXX: g++
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Instalar o MinGW-w64 pelo MSYS2 do runner
-        shell: pwsh
         run: |
           C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
           Add-Content $env:GITHUB_PATH 'C:\msys64\mingw64\bin'
       - name: Obter o vcpkg
+        shell: bash
         run: bash .github/scripts/fetch_vcpkg.sh
       - name: Versões
         run: |
-          "$CXX" --version
+          & $env:CXX --version
           cmake --version
+          (Get-Command $env:CXX).Source
       - name: Configurar
         run: cmake --preset dev
       - name: Compilar
