@@ -14,7 +14,7 @@
   <a href="format/LICENSE"><img src="https://img.shields.io/badge/formato-MIT-green" alt="Formato: MIT"></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
   <a href="#como-compilar"><img src="https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows-lightgrey" alt="Plataformas: Linux e Windows"></a>
-  <a href="#estado-atual"><img src="https://img.shields.io/badge/marco%20atual-M2%20%E2%80%94%20magnetost%C3%A1tica%20linear-orange" alt="Marco atual: M2, magnetostática linear"></a>
+  <a href="#estado-atual"><img src="https://img.shields.io/badge/marco%20atual-M3%20%E2%80%94%20magnetost%C3%A1tica%20n%C3%A3o%20linear-orange" alt="Marco atual: M3, magnetostática não linear"></a>
 </p>
 
 ---
@@ -37,8 +37,8 @@ Em desenvolvimento e **ainda sem versão utilizável**. O trabalho segue por mar
 |---|---|---|
 | **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | concluído |
 | **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | concluído |
-| **M2**, magnetostática linear | Malha pelo Gmsh, elemento P1, montagem e solver direto | em andamento |
-| **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | planejado |
+| **M2**, magnetostática linear | Malha pelo Gmsh, elemento P1, montagem e solver direto | concluído |
+| **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | próximo |
 | **M4**, resultados (v0.1) | HDF5, VTU e comandos `run` e `export` | planejado |
 
 A v0.1 resolve magnetostática não linear 2D, sem rotação. Depois dela, entram uma funcionalidade por vez, em ordem ainda a decidir: periodicidade, rotação e torque, interface web, regimes harmônico e transitório, circuitos elétricos, perdas no ferro e análise térmica.

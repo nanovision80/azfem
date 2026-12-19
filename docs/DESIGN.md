@@ -3,7 +3,7 @@
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
 - **Versão do documento:** 0.8, de 19/12/2026
-- **Estado:** M0 e M1 encerrados em 19/12/2026. M2 em andamento.
+- **Estado:** M0, M1 e M2 encerrados em 19/12/2026. Próximo marco: M3.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -625,7 +625,7 @@ Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapa
 
 ### M2. Magnetostática linear
 Malha pelo Gmsh, elemento P1, montagem e solver direto.
-- [ ] Casos 1 e 2 da seção 7 aprovados, com os critérios da D27
+- [x] Casos 1 e 2 da seção 7 aprovados, com os critérios da D27
 
 ### M3. Magnetostática não linear
 Curva B-H, ímãs, Newton e ponto fixo com busca linear.
@@ -702,3 +702,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D30 | Solver do M2 recusa curva B-H e recebe `Problem` e `Mesh` | Sem convenção oculta; opções em um lugar só |
 | 19/12/2026 | D31 | WebAssembly adiado até a versão web; critério sai do M2 | Decisão de Ericson |
 | 19/12/2026 | D32 | Nó de condições diferentes aceito com potenciais iguais; erro se diferirem | Cobre o contorno dividido em grupos com o mesmo potencial, sem regra nova no formato |
+| 19/12/2026 | M2 | Encerrado por Ericson, com os casos 1 e 2 aprovados e a CI verde (tag `m2`) | Aceite do marco |
