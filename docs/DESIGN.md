@@ -1,0 +1,590 @@
+# AZFEM: documento de projeto
+
+Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
+
+- **Versão do documento:** 0.5, de 18/12/2026
+- **Estado:** decisões do M0 e do M1 fechadas. Nenhum código escrito.
+- **Nome:** AZFEM (D1).
+
+Este arquivo é a única fonte das decisões de projeto.
+
+---
+
+## 1. Objetivo e limites
+
+O software reimagina a função do EFCAD v8.0 (manual de 2008) com formato, solver, visualização e código novos. O EFCAD é referência funcional: nome e código dele não são usados.
+
+**Forma de trabalho:** começar pequeno, com um solver padrão que funciona, e acrescentar uma funcionalidade por vez.
+
+**Fora do escopo:** 3D, acoplamento estrutural, otimização automática, computação distribuída e edição colaborativa.
+
+### 1.1 Requisitos já definidos
+
+| # | Requisito |
+|---|---|
+| R1 | Projeto não comercial, em repositório público no GitHub: programa sob GPL, formato de arquivo sob licença permissiva |
+| R2 | Entrada em JSON, preparada para evoluir, comum às versões web, móvel e desktop |
+| R3 | Núcleo em C++20 ou posterior |
+| R4 | SOLID, DRY, KISS e YAGNI aplicados com rigor |
+| R5 | Solver padrão, em que o usuário escolhe a técnica de resolução numérica entre opções prontas, como nos programas da área |
+| R6 | Malha e resultados em HDF5, com exportação VTU para o ParaView |
+| R7 | Desenvolvimento por marcos, com decisões consultadas antes de implementar |
+
+### 1.2 Começar pequeno
+
+1. O solver roda sem nenhuma configuração. Toda opção tem valor padrão.
+2. O usuário escolhe entre técnicas **já implementadas e testadas**, por uma lista fechada. Não há sistema de plugins, registro de técnicas nem interface para terceiros.
+3. O código usa tipos concretos e funções. Uma abstração só nasce quando a segunda implementação real existir e a duplicação incomodar.
+4. Funcionalidade nova entra por um marco, com decisão registrada. Pensar nela antes não autoriza deixar "ganchos" no código.
+
+---
+
+## 2. Decisões
+
+Item "pendente" não pode ser resolvido durante a implementação. A coluna "Trava" mostra o primeiro marco que depende da resposta.
+
+| # | Decisão | Escolha ou recomendação | Trava | Estado |
+|---|---|---|---|---|
+| D1 | Nome | AZFEM | M0 | **decidido** |
+| D2 | Licenças | GPL-3.0-or-later no programa; MIT no formato | M0 | **decidido** |
+| D3 | Escopo da v0.1 | magnetostática não linear, sem rotação | M0 | **decidido** |
+| D4 | Dependências e como obtê-las | lista da seção 3.4, via vcpkg em modo manifesto | M0 | **decidido** |
+| D5 | Tratamento de erros | exceções tipadas | M0 | **decidido** |
+| D6 | Unidades no JSON | objeto `value` + `unit` | M1 | **decidido** |
+| D7 | Malhador | recomendado: Gmsh 4.15.2, versão fixada | M2 | pendente |
+| D8 | Técnicas oferecidas na v0.1 | só o método não linear: Newton (padrão) ou ponto fixo | M2 | **decidido** |
+| D9 | Layout do HDF5 | recomendado: compatível com VTKHDF | M4 | pendente |
+| D10 | Interface gráfica | recomendado: uma base web para os três alvos | após v0.1 | pendente |
+| D11 | Nome definitivo | resolvida junto com D1 | – | **encerrada** |
+| D12 | SDK de leitura | depois da v0.1; linguagem e conteúdo a definir | após v0.1 | **adiado** |
+| D13 | Ímãs no formato de entrada | recomendado: remanência no material, direção na região | M3 | pendente |
+
+### D1. Nome
+
+**Decidido:** AZFEM, em definitivo. Substitui o provisório AZFEMM e encerra D11.
+
+- **Significado:** elementos finitos (FEM) em A_z, a componente z do potencial vetor magnético, que é a incógnita do problema 2D.
+- **Motivo da troca:** AZFEMM sugeria um parentesco inexistente com o programa FEMM.
+- **Disponibilidade:** em 18/12/2026 não havia projeto com esse nome no GitHub, no PyPI nem no npm. Marcas no INPI não foram consultadas.
+
+| Uso | Forma |
+|---|---|
+| Documentação e interface | AZFEM |
+| Projeto CMake, namespace, executável e repositório | `azfem` |
+
+O formato de arquivo **não contém o nome do programa**, nem no JSON, nem nos grupos do HDF5. Ele é aberto a outros programas (D2) e não deve parecer exclusivo deste.
+
+### D2. Licenças
+
+**Decidido:** modelo híbrido.
+
+| Parte | Pasta | Licença |
+|---|---|---|
+| Núcleo, leitores, malhador, linha de comando e futuras interfaces | todo o repositório, salvo `format/` | GPL-3.0-or-later |
+| Especificação, esquema JSON e exemplos | `format/` | MIT |
+| SDK de leitura, quando existir (D12) | a definir | MIT |
+
+- **Por que MIT, e não Apache 2.0:** o objetivo é que qualquer programa leia e escreva os arquivos. A Apache 2.0 é incompatível com a GPLv2, e a MIT é compatível com todas as versões.
+- **Fronteira:** nada em `format/` pode ser copiado do código GPL nem depender dele. O caminho inverso é livre.
+- Os leitores em C++ (`io_json` e `io_hdf5`) são GPL, porque fazem parte do programa.
+- A GPL não impede uso comercial por terceiros. Ela obriga a distribuir o código-fonte junto.
+- A FSF considera os termos da App Store da Apple incompatíveis com a GPL. Isso pesa em D10.
+
+### D3. Escopo da v0.1
+
+**Decidido:** magnetostática não linear, sem rotação.
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Magnetostática não linear, sem rotação** | Prova formato e solver com pouco risco | Ainda não calcula torque em função da posição |
+| Incluir rotação e torque | Mais próximo de máquinas reais | Exige banda móvel e periodicidade antes de o solver estar validado |
+
+### D4. Dependências e como obtê-las
+
+**Decidido:** lista da seção 3.4, via vcpkg em modo manifesto. O Gmsh só entra no M2, depois de D7.
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **vcpkg (manifesto)** | Versões fixadas em um arquivo; tem Eigen, jsoncons, HDF5, Gmsh e Catch2 | Primeira compilação demorada |
+| CMake FetchContent | Nada a instalar | HDF5 e Gmsh são pesados para compilar dessa forma |
+| Pacotes do sistema | Rápido no Linux | Versões diferentes em cada máquina |
+
+### D5. Tratamento de erros
+
+**Decidido:** exceções tipadas.
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Exceções tipadas** | Simples, já em C++20 | Precisam ser convertidas na fronteira com a web |
+| `std::expected` | Erro explícito na assinatura | Exige C++23 |
+
+Nas duas opções, **não convergir não é erro**: é um estado do resultado, com histórico preservado.
+
+### D6. Unidades
+
+**Decidido:** objeto com `value` e `unit`. As regras completas estão na seção 5.4.
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **`{ "value": 80, "unit": "mm" }`** | O esquema rejeita unidade errada; nada a interpretar | Mais verboso |
+| `"80 mm"` | Agradável de ler | Cada consumidor precisa interpretar texto |
+| Sempre SI, sem unidade | Mínimo | Erros silenciosos por fator de 1000 ou 10⁶ |
+
+### D7. Malhador
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Gmsh 4.15.2** | Maduro, gera camadas estruturadas para o entreferro, GPL-2.0-or-later | Dependência grande |
+| Gmsh 5.0.0 | API JavaScript oficial, malha 2D mais rápida | Lançado em 18/12/2026; os binários oficiais são AGPLv3 |
+| Triangle | Pequeno e rápido | A licença restringe distribuição comercial, o que conflita com a GPL |
+| Malhador próprio | Sem dependência | Meses de trabalho fora do objetivo |
+
+O Gmsh 5 só fica sob AGPL quando compilado com certos componentes opcionais. Compilado sem eles, continua GPL-2.0-or-later. Reavaliar a versão 5 quando a interface web começar.
+
+### D8. Técnicas oferecidas na v0.1
+
+**Decidido:** só o método não linear, com Newton como padrão.
+
+"Técnica de resolução" reúne três escolhas independentes.
+
+| Escolha | Opções usuais | Na v0.1 |
+|---|---|---|
+| Método não linear | Newton, ponto fixo | **as duas**, com Newton como padrão |
+| Solver do sistema linear | direto, iterativo | só direto, sem opção no arquivo |
+| Ordem do elemento | P1 (linear), P2 (quadrático) | só P1, sem opção no arquivo |
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Só o método não linear** | Mínimo que atende a R5; em 2D o solver direto basta; P1 dá matrizes em forma fechada | P1 exige malha mais fina para a mesma precisão |
+| Incluir solver iterativo | Comum nos programas da área | Ganho pequeno em 2D, mais um caminho para testar |
+| Incluir P2 | Precisão bem maior por nó | Integração numérica, elementos curvos e o dobro dos testes |
+
+As outras entram depois como campos opcionais, sem quebrar arquivos antigos.
+
+### D9. Layout do HDF5
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **VTKHDF + grupo próprio `/run`** | O ParaView abre direto; serve a séries temporais | Segue a evolução de uma norma externa |
+| Layout próprio | Liberdade total | Todo leitor precisa de conversor |
+
+Com VTKHDF, a exportação VTU (R6) continua existindo, mas deixa de ser o único caminho para o ParaView.
+
+### D10. Interface gráfica
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Base web (TypeScript + WebAssembly)**, instalável como PWA e empacotável para desktop | Um código para três alvos (DRY) | Memória limitada pelo navegador |
+| Qt para todos | Desempenho nativo | Web por Qt é pesada; móvel exige muito ajuste |
+| Uma interface nativa por plataforma | Melhor integração | Três bases de código para um único desenvolvedor |
+
+A PWA também evita depender da App Store.
+
+### D13. Ímãs no formato de entrada
+
+O M3 prevê ímãs, mas o formato ainda não diz como descrevê-los. Falta decidir onde fica a direção de magnetização.
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Remanência no material, direção na região** | Um só material serve a todos os polos | A informação fica em dois lugares |
+| Tudo no material | Descrição em um lugar só | Um material repetido por polo, como no EFCAD |
+
+Entra como campo novo, portanto não trava o M1.
+
+---
+
+## 3. Arquitetura
+
+### 3.1 Fluxo
+
+```
+problema.json ──► Problem ──► Mesh ──► Solution ──► resultado.vtkhdf
+               io_json   mesher_gmsh   core        io_hdf5 ──► .vtu
+```
+
+Cada etapa é uma função que recebe um valor e devolve outro. Os tipos `Problem`, `Mesh` e `Solution` são a fronteira entre módulos. Por isso, malhador e leitores **não precisam de interface abstrata**: trocar o malhador é escrever outra função que devolva `Mesh`.
+
+### 3.2 Módulos
+
+| Alvo CMake | Responsabilidade | Depende de |
+|---|---|---|
+| `core` | Modelo, elemento, montagem, solver, pós-cálculo | Eigen |
+| `io_json` | JSON ↔ `Problem`, validação, migração | `core`, jsoncons |
+| `mesher_gmsh` | `Problem` → `Mesh` | `core`, Gmsh |
+| `io_hdf5` | `Solution` → VTKHDF e VTU | `core`, HDF5 |
+| `cli` | Linha de comando; única camada que acessa arquivos e terminal | todos |
+
+**Regra de dependência:** tudo aponta para `core`; `core` não conhece ninguém.
+
+Para servir a web, móvel e desktop, o `core`:
+- não lê arquivos, não escreve no terminal e não lê variáveis de ambiente;
+- não guarda estado global mutável;
+- não cria threads por conta própria.
+
+`io_json` e `io_hdf5` trabalham com bytes em memória. Só a `cli` abre arquivos.
+
+### 3.3 Estrutura do repositório
+
+```
+LICENSE                      GPL-3.0-or-later
+README.md
+CMakeLists.txt  CMakePresets.json  vcpkg.json
+docs/DESIGN.md
+format/                      tudo aqui sob MIT
+  LICENSE
+  SPEC.md
+  problem.v1.schema.json
+  examples/
+src/core/{model,fem,solve,post}/
+src/io_json/  src/mesher_gmsh/  src/io_hdf5/
+apps/cli/
+tests/{unit,verification,regression}/
+```
+
+- Cada pasta só é criada no marco que precisar dela.
+- Arquivos-fonte levam `SPDX-License-Identifier: GPL-3.0-or-later`. Os de `format/` usam `MIT` quando o tipo de arquivo aceita comentário; JSON não aceita e fica coberto por `format/LICENSE`.
+
+### 3.4 Dependências
+
+| Biblioteca | Uso | Licença | Versão no vcpkg em 18/12/2026 |
+|---|---|---|---|
+| Eigen | Álgebra linear esparsa | MPL-2.0 | 5.0.1 |
+| jsoncons | JSON e JSON Schema 2020-12 | BSL-1.0 | 1.9.0 |
+| HDF5 | Resultados | BSD-3-Clause | 2.3.0 |
+| Gmsh | Malha | GPL-2.0-or-later (o vcpkg informa LGPL, o que diverge do projeto) | 4.15.2 |
+| Catch2 | Testes | BSL-1.0 | 3.16.1 |
+
+A escolha foi jsoncons, e não nlohmann/json, porque o validador usual deste para no draft 7 do JSON Schema.
+
+---
+
+## 4. Solver
+
+### 4.1 Uma equação para todas as físicas
+
+As formulações do manual (equações 9, 11, 13, 17, 19, 22 e 27) são casos de uma só:
+
+$$-\nabla\cdot(\kappa\,\nabla u) + c\,\frac{\partial u}{\partial t} = f$$
+
+| Física | u | κ | c | f |
+|---|---|---|---|---|
+| Magnética, potencial vetor | A | ν(B²) | σ | J |
+| Eletrostática | V | ε | – | – |
+| Condução elétrica | V | σ | – | – |
+| Térmica | T | λ(T) | capacidade térmica volumétrica | q |
+
+A v0.1 implementa apenas a primeira linha, estática. A tabela orienta os nomes e a organização do código, mas **não autoriza** implementar as outras antes do marco delas.
+
+### 4.2 Formulação magnetostática
+
+Com B = (∂A/∂y, −∂A/∂x) e H = ν(B²)(B − B_r), o resíduo do nó *i* é:
+
+$$r_i = \int J N_i + \int \nu\left(B_{rx}\frac{\partial N_i}{\partial y} - B_{ry}\frac{\partial N_i}{\partial x}\right) - \int \nu\,\nabla A\cdot\nabla N_i$$
+
+Os dois métodos resolvem **K d = r** e atualizam **A ← A + α d**. Só muda a matriz K. Em meios sem ímã:
+
+- **Secante** (ponto fixo): $K_{ij} = \int \nu\,\nabla N_i\cdot\nabla N_j$
+- **Tangente** (Newton): secante $+\ 2\int \frac{d\nu}{d(B^2)}(\nabla A\cdot\nabla N_i)(\nabla A\cdot\nabla N_j)$
+
+Ímãs entram com permeabilidade de recuo constante, de modo que a tangente coincide com a secante neles.
+
+**Busca linear:** com φ′(α) = −d·r(A + αd), começa em α = 1 e divide por dois enquanto φ′(α) > ½|φ′(0)|, com no máximo 12 divisões. Vale para os dois métodos e é interna: não aparece no arquivo de entrada.
+
+**Convergência:** ‖r‖/‖r₀‖ < tolerância, com r₀ calculado para A = 0. O EFCAD usa outro critério, o erro relativo nodal abaixo de 0,001, portanto as tolerâncias não são equivalentes.
+
+**Curva B-H:** interpolação monótona de H(B). Além do último ponto, inclinação ν₀. Uma curva não monótona é rejeitada na validação, porque quebra a garantia de solução única.
+
+**Elemento:** triângulo P1. O gradiente é constante em cada elemento, portanto B e ν também são, e as integrais têm forma fechada, sem integração numérica.
+
+### 4.3 Organização do código
+
+Um único laço atende aos dois métodos:
+
+```cpp
+enum class NonlinearMethod { newton, fixed_point };
+
+struct SolverOptions {
+    NonlinearMethod nonlinear_method = NonlinearMethod::newton;
+    double tolerance = 1e-8;
+    int max_iterations = 200;
+};
+
+[[nodiscard]] Solution solve_magnetostatic(const Problem& problem,
+                                           const Mesh& mesh,
+                                           const SolverOptions& options);
+```
+
+- O método escolhe entre a matriz tangente e a secante na montagem. O resto do laço é comum.
+- Sem classe abstrata, sem registro e sem template. Um terceiro método significa mais um valor no `enum` e mais um ramo onde a matriz é montada. Se surgir um método que não caiba nesse laço, a estrutura será rediscutida.
+- Os valores padrão pertencem ao esquema JSON. Um teste confere que os de `SolverOptions` são iguais.
+
+### 4.4 Evidência do teste preliminar
+
+Um rascunho descartável em C++20 exercitou essa organização. O caso é sintético: moldura de aço com bobina, 800 triângulos P1, tolerância 1e-8. Os números são iterações até convergir.
+
+| J (A/mm²) | Newton + busca linear | Ponto fixo + busca linear | Newton, passo cheio | Ponto fixo, passo cheio |
+|---|---|---|---|---|
+| 40 | 3 | 6 | 3 | 6 |
+| 100 | 10 | 47 | 10 | falhou |
+| 300 | 10 | 98 | 35 | falhou |
+| 1000 | 9 | 43 | falhou | falhou |
+
+- "Falhou" significa não atingir a tolerância em 60 iterações (Newton) ou 2000 (ponto fixo).
+- A busca linear é o que garante a convergência aqui. Por isso ela é interna e sempre ativa.
+- As correntes altas são irreais de propósito, para forçar a saturação.
+- Os dois métodos chegaram à mesma solução, com diferença relativa de até 9e-7.
+- A matriz tangente conferiu com diferenças finitas (erro relativo de 3e-10).
+- No caso linear com solução conhecida, a ordem de convergência em L2 foi 2,00, como prevê a teoria.
+
+É um caso só. O marco M3 repete a comparação em casos realistas.
+
+---
+
+## 5. Formato de entrada
+
+Esta seção é o rascunho. No M1 ela é transferida para `format/SPEC.md`, que passa a ser a referência, e aqui fica só a ligação. O mesmo vale para a seção 6 no M4.
+
+### 5.1 Por que JSON puro
+JSON (RFC 8259) é lido nativamente por navegador, Android, iOS e Python. JSON5 e JSONC aceitam comentários, mas exigem biblioteca em cada plataforma. Para anotações existe o campo `metadata`.
+
+A estrutura é definida por **um** JSON Schema, draft 2020-12, em `format/`. Dele saem a validação no núcleo, o autocompletar do editor e, no futuro, os tipos TypeScript.
+
+### 5.2 Exemplo completo
+
+```json
+{
+  "format_version": "1.0.0",
+  "metadata": { "title": "Barra condutora em caixa de aço" },
+  "physics": {
+    "type": "magnetic",
+    "regime": "static",
+    "symmetry": "planar",
+    "depth": { "value": 80, "unit": "mm" }
+  },
+  "geometry": {
+    "length_unit": "mm",
+    "points": {
+      "p1": [0, 0], "p2": [60, 0], "p3": [60, 60], "p4": [0, 60],
+      "q1": [20, 20], "q2": [40, 20], "q3": [40, 40], "q4": [20, 40]
+    },
+    "curves": {
+      "c1": { "type": "segment", "start": "p1", "end": "p2" },
+      "c2": { "type": "segment", "start": "p2", "end": "p3" },
+      "c3": { "type": "segment", "start": "p3", "end": "p4" },
+      "c4": { "type": "segment", "start": "p4", "end": "p1" },
+      "d1": { "type": "segment", "start": "q1", "end": "q2" },
+      "d2": { "type": "segment", "start": "q2", "end": "q3" },
+      "d3": { "type": "segment", "start": "q3", "end": "q4" },
+      "d4": { "type": "segment", "start": "q4", "end": "q1" }
+    }
+  },
+  "materials": {
+    "copper": { "magnetic": { "type": "linear", "mu_r": 1 } },
+    "steel": {
+      "magnetic": {
+        "type": "bh_curve",
+        "b": { "values": [0, 0.8, 1.2, 1.5, 1.8], "unit": "T" },
+        "h": { "values": [0, 120, 350, 1500, 11000], "unit": "A/m" }
+      }
+    }
+  },
+  "regions": {
+    "box": {
+      "outer": ["c1", "c2", "c3", "c4"],
+      "holes": [["d1", "d2", "d3", "d4"]],
+      "material": "steel"
+    },
+    "bar": {
+      "outer": ["d1", "d2", "d3", "d4"],
+      "material": "copper",
+      "source": { "type": "current_density", "value": 5, "unit": "A/mm2" }
+    }
+  },
+  "boundaries": [
+    {
+      "curves": ["c1", "c2", "c3", "c4"],
+      "condition": { "type": "dirichlet", "value": 0, "unit": "Wb/m" }
+    }
+  ],
+  "mesh": { "size": { "value": 2, "unit": "mm" } },
+  "solver": {
+    "nonlinear_method": "newton",
+    "tolerance": 1e-8,
+    "max_iterations": 200
+  }
+}
+```
+
+O bloco `solver` é opcional. Sem ele, valem exatamente esses valores.
+
+O exemplo foi validado contra um esquema de rascunho em Python e em C++ com jsoncons. Campo digitado errado, unidade errada e versão incompatível foram rejeitados.
+
+### 5.3 Convenções
+- **Objetos por identificador**, não por posição, para permitir diferenças legíveis no Git.
+- **Variantes por `type`**: material, curva, fonte e condição. Acrescentar um tipo não altera os existentes.
+- **Regiões por laços explícitos** (`outer`, `holes`). O núcleo não adivinha regiões; a interface ou um importador DXF faz isso.
+- **Um problema e um solver por arquivo.** Para comparar métodos, roda-se o programa duas vezes.
+- **Sem expressões nem parâmetros.** Geometria paramétrica é gerada por quem escreve o JSON.
+- **Nenhuma convenção oculta.** O EFCAD usava material 25 para banda móvel, sinal da fonte para tipo de ligação e condutividade no campo de permeabilidade.
+
+### 5.4 Unidades
+
+Toda grandeza com dimensão traz o número e a unidade juntos. Há três formas, conforme o caso:
+
+| Caso | Forma | Exemplo |
+|---|---|---|
+| Um valor | `value` + `unit` | `{ "value": 80, "unit": "mm" }` |
+| Uma curva | `values` + `unit` | `{ "values": [0, 0.8, 1.2], "unit": "T" }` |
+| Fonte ou condição, que já é um objeto com `type` | as mesmas chaves, ao lado de `type` | `{ "type": "current_density", "value": 5, "unit": "A/mm2" }` |
+
+- **Única exceção:** as coordenadas dos pontos usam a unidade declarada em `geometry.length_unit`. Repetir a unidade em cada coordenada multiplicaria o tamanho do arquivo.
+- **Números sem dimensão** são escritos puros: `mu_r`, `tolerance` e `max_iterations`.
+- **`unit` é sempre obrigatória.** Não existe unidade padrão.
+- A lista é fechada por grandeza, e o esquema recusa as demais:
+
+| Grandeza | Unidades aceitas na v0.1 |
+|---|---|
+| Comprimento | `m`, `mm` |
+| Densidade de corrente | `A/m2`, `A/mm2` |
+| Indução | `T` |
+| Campo magnético | `A/m` |
+| Potencial vetor | `Wb/m` |
+
+Unidade nova é acréscimo compatível: exige versão menor do formato, o fator de conversão e um teste. A conversão para SI acontece uma única vez, em `io_json`.
+
+### 5.5 Regras de evolução
+1. `format_version` segue versionamento semântico, independente da versão do programa.
+2. Versão menor só acrescenta campos opcionais. Remover ou mudar significado exige versão maior.
+3. Campo desconhecido é **erro**, nunca ignorado. Em cálculo científico, ignorar em silêncio produz resultado errado.
+4. Arquivo mais novo que o programa é recusado com mensagem clara.
+5. Migração é uma cadeia de funções puras, de uma versão maior para a seguinte. O arquivo original só muda com o comando `migrate`.
+6. O arquivo de exemplo de cada versão publicada permanece nos testes para sempre.
+
+### 5.6 Validação em duas etapas
+1. **Estrutura**, pelo esquema: tipos, campos e unidades.
+2. **Significado**, em C++: referências existentes, laços fechados, regiões sem sobreposição, curva B-H monótona, potencial fixado em ao menos um ponto.
+
+Os erros são devolvidos todos de uma vez, com o caminho do campo (`/regions/bar/material`).
+
+---
+
+## 6. Formato de resultados
+
+Um arquivo `.vtkhdf` por execução.
+
+```
+/VTKHDF              malha e campos, conforme a norma VTKHDF
+  Points, Connectivity, Offsets, Types
+  PointData/A
+  CellData/B, CellData/region
+/run                 grupo próprio, ignorado pelo ParaView
+  input              JSON original, byte a byte
+  effective_input    JSON com todos os padrões preenchidos
+  residuals          histórico de convergência
+  @input_sha256  @software_version  @git_commit  @status
+```
+
+- O hash acusa resultado desatualizado em relação à entrada.
+- `effective_input` garante reprodução mesmo se um valor padrão mudar no futuro.
+- Em P1, B é constante em cada elemento, portanto guardá-lo por célula não perde nada.
+
+Testei arquivos com esse arranjo no leitor do VTK 9.7.2, com o grupo extra presente. Ele abriu A e B e exportou VTU. O mesmo leitor também aceitou uma série de três passos de tempo, útil para o futuro.
+
+---
+
+## 7. Verificação e validação
+
+| Nível | Pergunta | Como |
+|---|---|---|
+| Unidade | A peça funciona? | Catch2, sem arquivos nem rede |
+| Verificação | Resolvemos certo a equação? | Soluções analíticas e ordem de convergência |
+| Validação | O resultado bate com outro programa? | FEMM, com arquivos de referência guardados |
+| Regressão | Algo mudou sem querer? | Grandezas globais de casos fixos |
+
+**Casos previstos**
+1. Barra quadrada com J uniforme e A = 0 no contorno, com solução em série: ordem em L2 ≥ 1,9.
+2. Condutor cilíndrico com retorno coaxial: A, B e energia analíticos.
+3. Núcleo com entreferro: comparação com circuito magnético, só como ordem de grandeza.
+4. Núcleo saturado: comparação com FEMM na mesma geometria.
+5. Para rotação e correntes induzidas, no futuro: problema 30 do TEAM Workshop, motor de indução com solução analítica.
+
+Todo número de referência registra origem, versão do programa e data. Nunca se ajusta uma tolerância para um teste passar sem consulta.
+
+### Cuidados com o manual do EFCAD
+- A constante de Stefan-Boltzmann está impressa como 5,669×10⁸; o correto é 10⁻⁸ (p. 72).
+- Falta o fator `c` no último termo da equação térmica discretizada (p. 73).
+- Coeficientes de perdas aparecem em W/kg (p. 39) e J/kg (p. 53), e a densidade de perdas em W/m³ (p. 74). É preciso deduzir as unidades antes de usar.
+
+---
+
+## 8. Marcos
+
+Um marco só começa com o anterior aceito por Ericson. Antes de começar, as decisões que ele trava precisam estar fechadas.
+
+### M0. Fundação
+Repositório, licenças, CMake com presets, vcpkg, Catch2, formatação, análise estática e CI.
+- [ ] Compila sem avisos em GCC, Clang e MSVC
+- [ ] Um teste trivial roda na CI
+- [ ] README explica como compilar em uma máquina limpa e o modelo de licenças
+- [ ] `LICENSE` (GPL) e `format/LICENSE` (MIT) presentes; arquivos-fonte com SPDX
+
+### M1. Formato de entrada
+Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapas e comando `validate`.
+- [ ] O exemplo da seção 5.2 é lido e regravado sem perda
+- [ ] Cada regra das seções 5.4 a 5.6 tem teste positivo e negativo, exceto a migração, que só existe quando houver uma segunda versão maior
+- [ ] Todos os erros de um arquivo são relatados juntos, com caminho
+- [ ] `format/` pode ser copiada sozinha e usada por um validador externo
+
+### M2. Magnetostática linear
+Malha pelo Gmsh, elemento P1, montagem e solver direto.
+- [ ] Casos 1 e 2 da seção 7 aprovados
+- [ ] `core` compila em WebAssembly na CI, sem Gmsh nem HDF5
+
+### M3. Magnetostática não linear
+Curva B-H, ímãs, Newton e ponto fixo com busca linear.
+- [ ] Os dois métodos chegam à mesma solução, com diferença relativa abaixo de 1e-5 e tolerância 1e-8
+- [ ] A matriz tangente confere com diferenças finitas do resíduo
+- [ ] O caso de saturação extrema da seção 4.4 (1000 A/mm²) converge com os dois métodos
+- [ ] Caso 4 com diferença de energia abaixo de 1% em relação ao FEMM
+
+### M4. Resultados: v0.1
+HDF5, VTU e comandos `run` e `export`.
+- [ ] Um arquivo sem o bloco `solver` roda e produz resultado
+- [ ] O ParaView abre o `.vtkhdf` e o `.vtu`
+- [ ] Resultado desatualizado é detectado
+- [ ] O histórico de convergência está no resultado
+
+### Depois da v0.1
+Uma funcionalidade por vez, em ordem a decidir no fim do M4: SDK de leitura; elemento P2; solver linear iterativo; relatório de comparação entre métodos; periodicidade, rotação e torque; bindings Python; interface web; regime harmônico e transitório; circuito elétrico; gaiola; perdas no ferro; térmica.
+
+---
+
+## 9. Riscos
+
+| Risco | Resposta |
+|---|---|
+| Abstração antes da hora | Regras da seção 1.2; interface abstrata nova só com consulta |
+| Escopo grande para um desenvolvedor | v0.1 pequena, útil e publicada antes do resto |
+| HDF5 ou Gmsh difíceis de levar à web | Ficam fora do `core`, que é compilado em WebAssembly desde o M2 |
+| Código GPL vazar para `format/` | Fronteira definida em D2, conferida em cada mudança na pasta |
+| Contaminação de licença | Nenhum código copiado de EFCAD, FEMM ou outros; toda dependência nova passa por consulta |
+| Titularidade, se o projeto usar tempo ou recursos do IFPB | Consultar o núcleo de inovação do campus antes de publicar |
+
+---
+
+## 10. Registro de decisões
+
+Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescentar uma linha aqui.
+
+| Data | # | Decisão | Motivo |
+|---|---|---|---|
+| 18/12/2026 | R5 | O solver é padrão e o usuário escolhe a técnica numérica entre opções prontas. Deixa de ser "totalmente configurável" e extensível por terceiros | Correção de Ericson: começar pequeno e crescer aos poucos (YAGNI) |
+| 18/12/2026 | D1 | AZFEMM, provisório | Destrava o M0; nome definitivo em D11 |
+| 18/12/2026 | D2 | GPL-3.0-or-later no programa, MIT em `format/` | Programa sempre livre; formato sem barreira para outros softwares |
+| 18/12/2026 | D3 | Magnetostática não linear, sem rotação | Começar pequeno |
+| 18/12/2026 | D4 | Eigen, jsoncons, HDF5, Gmsh e Catch2, via vcpkg | Versões fixadas em um arquivo |
+| 18/12/2026 | D5 | Exceções tipadas | Simplicidade, sem exigir C++23 |
+| 18/12/2026 | D8 | Só o método não linear é opção | Começar pequeno |
+| 18/12/2026 | D12 | SDK depois da v0.1 | JSON e HDF5 já são lidos por bibliotecas comuns |
+| 18/12/2026 | D1, D11 | AZFEM, nome definitivo | Remete a A_z, a incógnita do solver, e evita confusão com o FEMM |
+| 18/12/2026 | D6 | `{ "value": 80, "unit": "mm" }` | O esquema recusa unidade errada e nenhum programa precisa interpretar texto |
