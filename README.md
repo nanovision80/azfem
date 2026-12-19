@@ -47,9 +47,31 @@ Ainda não há capturas de tela. Elas entram aqui quando o programa produzir os 
 
 ## Uso
 
-Por enquanto, o projeto só compila e roda os testes ([Como compilar](#como-compilar)).
+Um problema é descrito em um arquivo JSON, e o programa de linha de comando `azfem` confere se ele é válido:
 
-Na v0.1, o programa de linha de comando `azfem` terá os comandos `validate` (M1), `run` e `export` (M4). Um problema é descrito em um arquivo JSON. Veja um trecho:
+```console
+$ azfem validate format/examples/conductor_in_steel_box.json
+válido
+```
+
+Se houver erros, todos os da mesma etapa aparecem juntos, cada um com o caminho do campo:
+
+```console
+$ azfem validate problema.json
+/regions/bar/material: o material "gold" não existe
+/materials/steel/magnetic/b/values/2: deve ser maior que o valor anterior
+/boundaries/1/curves/0: a curva "c2" já tem condição de contorno em /boundaries/0
+```
+
+| Código de saída | Significado |
+|---|---|
+| 0 | Arquivo válido |
+| 1 | Arquivo inválido |
+| 2 | Uso errado ou arquivo ilegível |
+
+Os erros de estrutura vêm do validador de esquema, em inglês; os demais, em português. Os comandos `run` e `export`, que resolvem o problema e gravam os resultados, chegam no M4.
+
+Veja um trecho de um arquivo de problema:
 
 ```json
 {
@@ -124,6 +146,8 @@ cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev
 ```
+
+Nos dois sistemas, o executável `azfem` fica em `build/dev/apps/cli/`.
 
 ### Formatação e análise estática
 
