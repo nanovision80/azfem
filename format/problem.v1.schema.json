@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Problema de campo eletromagnético 2D",
+  "description": "Estrutura do formato de entrada, versão 1.0. As regras que um esquema não expressa estão em SPEC.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "physics", "geometry", "materials", "regions", "boundaries", "mesh"],
+  "properties": {
+    "format_version": {
+      "description": "Versão semântica do formato. Este esquema descreve a 1.0.",
+      "type": "string",
+      "pattern": "^1\\.0\\.(0|[1-9][0-9]*)$"
+    },
+    "metadata": {
+      "description": "Anotações de quem escreve o arquivo. Não afetam o cálculo.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "physics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "regime", "symmetry", "depth"],
+      "properties": {
+        "type": { "enum": ["magnetic"] },
+        "regime": { "enum": ["static"] },
+        "symmetry": { "enum": ["planar"] },
+        "depth": {
+          "description": "Profundidade na direção z, usada nas grandezas integradas.",
+          "$ref": "#/$defs/positive_length"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length_unit", "points", "curves"],
+      "properties": {
+        "length_unit": {
+          "description": "Unidade das coordenadas dos pontos.",
+          "$ref": "#/$defs/length_unit"
+        },
+        "points": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "additionalProperties": {
+            "description": "Coordenadas [x, y], na unidade de length_unit.",
+            "type": "array",
+            "prefixItems": [{ "type": "number" }, { "type": "number" }],
+            "minItems": 2,
+            "items": false
+          }
+        },
+        "curves": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "additionalProperties": { "$ref": "#/$defs/segment" }
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/material" }
+    },
+    "regions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/region" }
+    },
+    "boundaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/boundary" }
+    },
+    "mesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size"],
+      "properties": {
+        "size": {
+          "description": "Tamanho típico dos elementos.",
+          "$ref": "#/$defs/positive_length"
+        }
+      }
+    },
+    "solver": {
+      "description": "Opcional. Cada campo ausente assume o valor de default.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nonlinear_method": { "enum": ["newton", "fixed_point"], "default": "newton" },
+        "tolerance": {
+          "description": "Tolerância do resíduo relativo ‖r‖/‖r₀‖.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1e-8
+        },
+        "max_iterations": { "type": "integer", "minimum": 1, "default": 200 }
+      }
+    }
+  },
+  "$defs": {
+    "identifier": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+    "length_unit": { "enum": ["m", "mm"] },
+    "current_density_unit": { "enum": ["A/m2", "A/mm2"] },
+    "induction_unit": { "enum": ["T"] },
+    "magnetic_field_unit": { "enum": ["A/m"] },
+    "vector_potential_unit": { "enum": ["Wb/m"] },
+    "positive_length": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "$ref": "#/$defs/length_unit" }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "start", "end"],
+      "properties": {
+        "type": { "enum": ["segment"] },
+        "start": { "$ref": "#/$defs/identifier" },
+        "end": { "$ref": "#/$defs/identifier" }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["magnetic"],
+      "properties": {
+        "magnetic": { "$ref": "#/$defs/magnetic_material" }
+      }
+    },
+    "magnetic_material": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["linear", "bh_curve"] }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "linear" } } },
+          "then": { "$ref": "#/$defs/linear_material" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "bh_curve" } } },
+          "then": { "$ref": "#/$defs/bh_curve" }
+        }
+      ]
+    },
+    "linear_material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "mu_r"],
+      "properties": {
+        "type": { "const": "linear" },
+        "mu_r": {
+          "description": "Permeabilidade relativa.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "bh_curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "b", "h"],
+      "properties": {
+        "type": { "const": "bh_curve" },
+        "b": { "$ref": "#/$defs/induction_values" },
+        "h": { "$ref": "#/$defs/magnetic_field_values" }
+      }
+    },
+    "induction_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values", "unit"],
+      "properties": {
+        "values": { "$ref": "#/$defs/curve_values" },
+        "unit": { "$ref": "#/$defs/induction_unit" }
+      }
+    },
+    "magnetic_field_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values", "unit"],
+      "properties": {
+        "values": { "$ref": "#/$defs/curve_values" },
+        "unit": { "$ref": "#/$defs/magnetic_field_unit" }
+      }
+    },
+    "curve_values": {
+      "description": "Começa em 0. Mesmo tamanho e crescimento estrito de b e h são conferidos fora do esquema.",
+      "type": "array",
+      "minItems": 2,
+      "prefixItems": [{ "const": 0 }],
+      "items": { "type": "number" }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outer", "material"],
+      "properties": {
+        "outer": { "$ref": "#/$defs/loop" },
+        "holes": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+        "material": { "$ref": "#/$defs/identifier" },
+        "source": { "$ref": "#/$defs/current_density" }
+      }
+    },
+    "loop": {
+      "description": "Curvas em sequência que formam um laço fechado.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/identifier" }
+    },
+    "current_density": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value", "unit"],
+      "properties": {
+        "type": { "enum": ["current_density"] },
+        "value": { "type": "number" },
+        "unit": { "$ref": "#/$defs/current_density_unit" }
+      }
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["curves", "condition"],
+      "properties": {
+        "curves": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/identifier" } },
+        "condition": { "$ref": "#/$defs/dirichlet" }
+      }
+    },
+    "dirichlet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value", "unit"],
+      "properties": {
+        "type": { "enum": ["dirichlet"] },
+        "value": { "type": "number" },
+        "unit": { "$ref": "#/$defs/vector_potential_unit" }
+      }
+    }
+  }
+}

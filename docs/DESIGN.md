@@ -138,7 +138,7 @@ Nas duas opções, **não convergir não é erro**: é um estado do resultado, c
 
 ### D6. Unidades
 
-**Decidido:** objeto com `value` e `unit`. As regras completas estão na seção 5.4.
+**Decidido:** objeto com `value` e `unit`. As regras completas estão em `format/SPEC.md`.
 
 | Opção | A favor | Contra |
 |---|---|---|
@@ -477,133 +477,13 @@ Um rascunho descartável em C++20 exercitou essa organização. O caso é sinté
 
 ## 5. Formato de entrada
 
-Esta seção é o rascunho. No M1 ela é transferida para `format/SPEC.md`, que passa a ser a referência, e aqui fica só a ligação. O mesmo vale para a seção 6 no M4.
-
-### 5.1 Por que JSON puro
-JSON (RFC 8259) é lido nativamente por navegador, Android, iOS e Python. JSON5 e JSONC aceitam comentários, mas exigem biblioteca em cada plataforma. Para anotações existe o campo `metadata`.
-
-A estrutura é definida por **um** JSON Schema, draft 2020-12, em `format/`. Dele saem a validação no núcleo, o autocompletar do editor e, no futuro, os tipos TypeScript.
-
-### 5.2 Exemplo completo
-
-```json
-{
-  "format_version": "1.0.0",
-  "metadata": { "title": "Barra condutora em caixa de aço" },
-  "physics": {
-    "type": "magnetic",
-    "regime": "static",
-    "symmetry": "planar",
-    "depth": { "value": 80, "unit": "mm" }
-  },
-  "geometry": {
-    "length_unit": "mm",
-    "points": {
-      "p1": [0, 0], "p2": [60, 0], "p3": [60, 60], "p4": [0, 60],
-      "q1": [20, 20], "q2": [40, 20], "q3": [40, 40], "q4": [20, 40]
-    },
-    "curves": {
-      "c1": { "type": "segment", "start": "p1", "end": "p2" },
-      "c2": { "type": "segment", "start": "p2", "end": "p3" },
-      "c3": { "type": "segment", "start": "p3", "end": "p4" },
-      "c4": { "type": "segment", "start": "p4", "end": "p1" },
-      "d1": { "type": "segment", "start": "q1", "end": "q2" },
-      "d2": { "type": "segment", "start": "q2", "end": "q3" },
-      "d3": { "type": "segment", "start": "q3", "end": "q4" },
-      "d4": { "type": "segment", "start": "q4", "end": "q1" }
-    }
-  },
-  "materials": {
-    "copper": { "magnetic": { "type": "linear", "mu_r": 1 } },
-    "steel": {
-      "magnetic": {
-        "type": "bh_curve",
-        "b": { "values": [0, 0.8, 1.2, 1.5, 1.8], "unit": "T" },
-        "h": { "values": [0, 120, 350, 1500, 11000], "unit": "A/m" }
-      }
-    }
-  },
-  "regions": {
-    "box": {
-      "outer": ["c1", "c2", "c3", "c4"],
-      "holes": [["d1", "d2", "d3", "d4"]],
-      "material": "steel"
-    },
-    "bar": {
-      "outer": ["d1", "d2", "d3", "d4"],
-      "material": "copper",
-      "source": { "type": "current_density", "value": 5, "unit": "A/mm2" }
-    }
-  },
-  "boundaries": [
-    {
-      "curves": ["c1", "c2", "c3", "c4"],
-      "condition": { "type": "dirichlet", "value": 0, "unit": "Wb/m" }
-    }
-  ],
-  "mesh": { "size": { "value": 2, "unit": "mm" } },
-  "solver": {
-    "nonlinear_method": "newton",
-    "tolerance": 1e-8,
-    "max_iterations": 200
-  }
-}
-```
-
-O bloco `solver` é opcional. Sem ele, valem exatamente esses valores.
-
-O exemplo foi validado contra um esquema de rascunho em Python e em C++ com jsoncons. Campo digitado errado, unidade errada e versão incompatível foram rejeitados.
-
-### 5.3 Convenções
-- **Objetos por identificador**, não por posição, para permitir diferenças legíveis no Git.
-- **Variantes por `type`**: material, curva, fonte e condição. Acrescentar um tipo não altera os existentes.
-- **Regiões por laços explícitos** (`outer`, `holes`). O núcleo não adivinha regiões; a interface ou um importador DXF faz isso.
-- **Um problema e um solver por arquivo.** Para comparar métodos, roda-se o programa duas vezes.
-- **Sem expressões nem parâmetros.** Geometria paramétrica é gerada por quem escreve o JSON.
-- **Nenhuma convenção oculta.** O EFCAD usava material 25 para banda móvel, sinal da fonte para tipo de ligação e condutividade no campo de permeabilidade.
-
-### 5.4 Unidades
-
-Toda grandeza com dimensão traz o número e a unidade juntos. Há três formas, conforme o caso:
-
-| Caso | Forma | Exemplo |
-|---|---|---|
-| Um valor | `value` + `unit` | `{ "value": 80, "unit": "mm" }` |
-| Uma curva | `values` + `unit` | `{ "values": [0, 0.8, 1.2], "unit": "T" }` |
-| Fonte ou condição, que já é um objeto com `type` | as mesmas chaves, ao lado de `type` | `{ "type": "current_density", "value": 5, "unit": "A/mm2" }` |
-
-- **Única exceção:** as coordenadas dos pontos usam a unidade declarada em `geometry.length_unit`. Repetir a unidade em cada coordenada multiplicaria o tamanho do arquivo.
-- **Números sem dimensão** são escritos puros: `mu_r`, `tolerance` e `max_iterations`.
-- **`unit` é sempre obrigatória.** Não existe unidade padrão.
-- A lista é fechada por grandeza, e o esquema recusa as demais:
-
-| Grandeza | Unidades aceitas na v0.1 |
-|---|---|
-| Comprimento | `m`, `mm` |
-| Densidade de corrente | `A/m2`, `A/mm2` |
-| Indução | `T` |
-| Campo magnético | `A/m` |
-| Potencial vetor | `Wb/m` |
-
-Unidade nova é acréscimo compatível: exige versão menor do formato, o fator de conversão e um teste. A conversão para SI acontece uma única vez, em `io_json`.
-
-### 5.5 Regras de evolução
-1. `format_version` segue versionamento semântico, independente da versão do programa.
-2. Versão menor só acrescenta campos opcionais. Remover ou mudar significado exige versão maior.
-3. Campo desconhecido é **erro**, nunca ignorado. Em cálculo científico, ignorar em silêncio produz resultado errado.
-4. Arquivo mais novo que o programa é recusado com mensagem clara.
-5. Migração é uma cadeia de funções puras, de uma versão maior para a seguinte. O arquivo original só muda com o comando `migrate`.
-6. O arquivo de exemplo de cada versão publicada permanece nos testes para sempre.
-
-### 5.6 Validação em duas etapas
-1. **Estrutura**, pelo esquema: tipos, campos e unidades.
-2. **Significado**, em C++: referências existentes, laços fechados, regiões sem sobreposição, curva B-H monótona, potencial fixado em ao menos um ponto.
-
-Os erros são devolvidos todos de uma vez, com o caminho do campo (`/regions/bar/material`).
+Transferida para `format/` no M1 (D18). A especificação está em [`format/SPEC.md`](../format/SPEC.md), a estrutura em [`format/problem.v1.schema.json`](../format/problem.v1.schema.json) e o exemplo em [`format/examples/`](../format/examples/). As decisões que a moldaram são D6 e D18 a D24.
 
 ---
 
 ## 6. Formato de resultados
+
+Esta seção é o rascunho. No M4 ela é transferida para `format/`, como a seção 5 foi no M1.
 
 Um arquivo `.vtkhdf` por execução.
 
@@ -665,8 +545,8 @@ Repositório, licenças, CMake com presets, vcpkg, Catch2, formatação, anális
 
 ### M1. Formato de entrada
 Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapas e comando `validate`.
-- [ ] O exemplo da seção 5.2 é lido e regravado sem perda
-- [ ] Cada regra das seções 5.4 a 5.6 tem teste positivo e negativo, exceto a migração, que só existe quando houver uma segunda versão maior
+- [ ] O exemplo de `format/examples/` é lido e regravado sem perda
+- [ ] Cada regra de unidades, evolução e validação de `format/SPEC.md` tem teste positivo e negativo, exceto a migração, que só existe quando houver uma segunda versão maior
 - [ ] Todos os erros de um arquivo são relatados juntos, com caminho
 - [ ] `format/` pode ser copiada sozinha e usada por um validador externo
 

@@ -97,6 +97,29 @@ jobs:
         run: |
           clang-format --version
           git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format --dry-run --Werror
+      - name: Validar format/ sozinha com um validador externo (D25)
+        run: |
+          cp -r format "$RUNNER_TEMP/format"
+          cd "$RUNNER_TEMP/format"
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet jsonschema==4.26.0
+          .venv/bin/python - <<'EOF'
+          import json
+          import pathlib
+          from jsonschema import Draft202012Validator
+
+          schema = json.loads(pathlib.Path("problem.v1.schema.json").read_text(encoding="utf-8"))
+          Draft202012Validator.check_schema(schema)
+          validator = Draft202012Validator(schema)
+          examples = sorted(pathlib.Path("examples").glob("*.json"))
+          assert examples, "nenhum exemplo em examples/"
+          for path in examples:
+              problem = json.loads(path.read_text(encoding="utf-8"))
+              validator.validate(problem)
+              print(f"{path}: válido")
+              problem["unknown_field"] = 1
+              assert not validator.is_valid(problem), f"{path}: campo desconhecido não foi recusado"
+          EOF
       - name: Obter o vcpkg
         run: bash .github/scripts/fetch_vcpkg.sh
       - name: clang-tidy

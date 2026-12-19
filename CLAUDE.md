@@ -105,8 +105,8 @@ Quando dois princípios se chocarem, vence o mais simples. Se a dúvida persisti
 - A fonte da verdade é `format/problem.v1.schema.json`. Esquema, leitor, exemplo e teste mudam no mesmo commit.
 - Campo desconhecido é erro. Nunca ignore em silêncio.
 - Nenhuma convenção oculta: nada de número mágico ou sinal com significado especial.
-- Toda grandeza com dimensão leva unidade: `{ "value": 80, "unit": "mm" }`. Não existe unidade padrão. Regras e exceção das coordenadas: DESIGN, 5.4.
-- As regras de evolução estão na seção 5.5 do DESIGN.
+- Toda grandeza com dimensão leva unidade: `{ "value": 80, "unit": "mm" }`. Não existe unidade padrão. Regras e exceção das coordenadas: `format/SPEC.md`.
+- As regras de evolução estão em `format/SPEC.md`.
 
 ## Testes
 

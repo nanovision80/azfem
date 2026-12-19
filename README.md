@@ -36,7 +36,7 @@ Em desenvolvimento e **ainda sem versão utilizável**. O trabalho segue por mar
 | Marco | Conteúdo | Estado |
 |---|---|---|
 | **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | concluído |
-| **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | próximo |
+| **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | em andamento |
 | **M2**, magnetostática linear | Malha, elemento P1, montagem e solver direto; núcleo compilado em WebAssembly | planejado |
 | **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | planejado |
 | **M4**, resultados (v0.1) | HDF5, VTU e comandos `run` e `export` | planejado |
@@ -73,7 +73,7 @@ Na v0.1, o programa de linha de comando `azfem` terá os comandos `validate` (M1
 }
 ```
 
-O exemplo completo, com geometria, regiões, fontes e condições de contorno, está na [seção 5.2 do documento de projeto](docs/DESIGN.md#52-exemplo-completo).
+O exemplo completo, com geometria, regiões, fontes e condições de contorno, está em [`format/examples/`](format/examples/conductor_in_steel_box.json), e a especificação do formato, em [`format/SPEC.md`](format/SPEC.md).
 
 ## Como compilar
 
