@@ -79,7 +79,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D32 | Nó com condições de contorno diferentes | aceito se os potenciais forem iguais; erro se diferirem | M2 | **decidido** |
 | D33 | Interpolação da curva B-H | cúbica monótona de Fritsch e Carlson | M3 | **decidido** |
 | D34 | Programa de referência | GetDP 4.0.0 no lugar do FEMM | M3 | **decidido** |
-| D35 | Geometria dos casos 4 e 4.4 | o exemplo do formato, com 5 e 1000 A/mm² | M3 | **decidido** |
+| D35 | Geometria dos casos 4 e 4.4 | o exemplo do formato, com 5 e 1000 A/mm²; ponto fixo com até 2000 iterações | M3 | **decidido** |
 | D36 | Verificação do M3 | coaxial com aço não linear e ímã cilíndrico, com ordem | M3 | **decidido** |
 | D37 | Conferência da tangente | diferenças centrais, passo e tolerância de 10⁻⁶ | M3 | **decidido** |
 | D38 | Energia com curva B-H | ∫ w(B) dA exata para a curva interpolada; recusada com ímãs | M3 | **decidido** |
@@ -432,6 +432,8 @@ O FEMM 4.2 não serve: sua licença, a Aladdin Free Public License, não é livr
 
 **Decidido:** os dois usam o exemplo do formato (`format/examples/conductor_in_steel_box.json`): o caso 4 com os 5 A/mm² do exemplo, que saturam o aço, e o caso de saturação extrema da seção 4.4 com 1000 A/mm².
 
+No teste de concordância entre os métodos, o ponto fixo roda com `max_iterations` de 2000, o mesmo limite da seção 4.4. O exemplo e o padrão de 200 não mudam. No caso 4, o ponto fixo precisa de 571 iterações e Newton de 11; a 1000 A/mm², 73 e 8. A lentidão vem do joelho da curva, onde ν diferencial chega a cerca de 25 vezes ν secante. Com os valores padrão, o ponto fixo termina o caso 4 como "não convergiu", com o histórico no resultado.
+
 ### D36. Verificação do M3
 
 **Decidido:** dois casos novos na seção 7, com as ordens da D27 (≥ 1,9 para A em L2 e ≥ 0,9 para B em L2):
@@ -767,3 +769,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D36 | Casos 6 e 7 com ordem de convergência | Toda formulação nova contra solução analítica |
 | 19/12/2026 | D37 | Tangente contra diferenças centrais, passo e tolerância de 10⁻⁶ | Margem de 10⁴ sobre o erro esperado |
 | 19/12/2026 | D38 | Energia exata para a curva interpolada; recusada com ímãs no M3 | Coenergia só quando houver torque |
+| 19/12/2026 | D35 | Ponto fixo com até 2000 iterações no teste do caso 4; exemplo e padrão de 200 mantidos | Precisa de 571 iterações; mudar o padrão mudaria o formato |
