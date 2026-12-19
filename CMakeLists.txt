@@ -25,7 +25,10 @@ if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     add_compile_options(-Wa,-mbig-obj)
 endif()
 
+find_package(Catch2 3 REQUIRED)
+find_package(Eigen3 CONFIG REQUIRED)
 find_package(jsoncons CONFIG REQUIRED)
+include(Catch)
 
 # Gera um cabeçalho que expõe o conteúdo de um arquivo de texto como std::string_view, para
 # que esquema e exemplos de format/ cheguem ao código sem abrir arquivos em tempo de execução.
@@ -50,5 +53,6 @@ enable_testing()
 add_subdirectory(src/core)
 add_subdirectory(src/io_json)
 add_subdirectory(apps/cli)
+add_subdirectory(tests/common)
 add_subdirectory(tests/unit)
 add_subdirectory(tests/cli)

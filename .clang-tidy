@@ -14,10 +14,10 @@ Checks: >
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*/(src|apps|tests)/.*'
 CheckOptions:
-  # jsoncons e a API do Windows se usam por cabeçalhos "guarda-chuva"; sem isto, o
+  # jsoncons, Eigen e a API do Windows se usam por cabeçalhos "guarda-chuva"; sem isto, o
   # include-cleaner pediria os cabeçalhos internos deles. Nosso código e a biblioteca padrão
   # continuam conferidos.
-  misc-include-cleaner.IgnoreHeaders: 'jsoncons/.*;jsoncons_ext/.*;windows\.h;stringapiset\.h;winnls\.h'
+  misc-include-cleaner.IgnoreHeaders: 'jsoncons/.*;jsoncons_ext/.*;Eigen/.*;windows\.h;stringapiset\.h;winnls\.h'
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
