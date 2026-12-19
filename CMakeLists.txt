@@ -19,6 +19,34 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
+# O jsoncons gera objetos com mais seções do que o COFF comum aceita (32 767). Sem -mbig-obj,
+# o GCC do MinGW-w64 produz objetos que não ligam; o Clang passa ao formato grande sozinho.
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    add_compile_options(-Wa,-mbig-obj)
+endif()
+
+find_package(jsoncons CONFIG REQUIRED)
+
+# Gera um cabeçalho que expõe o conteúdo de um arquivo de texto como std::string_view, para
+# que esquema e exemplos de format/ cheguem ao código sem abrir arquivos em tempo de execução.
+# O arquivo não pode conter `@` nem a sequência `)embedded"`.
+function(embed_text_file target file name)
+    file(READ "${file}" content)
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/embedded/${name}.hpp" CONTENT [=[
+// Gerado pelo CMake a partir de @file@. Não edite.
+#pragma once
+
+#include <string_view>
+
+namespace azfem::embedded {
+inline constexpr std::string_view @name@ = R"embedded(@content@)embedded";
+} // namespace azfem::embedded
+]=] @ONLY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/embedded")
+endfunction()
 
 enable_testing()
+add_subdirectory(src/core)
+add_subdirectory(src/io_json)
 add_subdirectory(tests/unit)

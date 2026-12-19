@@ -131,7 +131,7 @@ As duas exigem as ferramentas do LLVM 22: `clang-format` e `clang-tidy`. No Ubun
 
 ```bash
 git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror   # formatação
-cmake --preset tidy && cmake --build --preset tidy                     # Clang com clang-tidy
+cmake --preset tidy && cmake --build --preset tidy                     # clang-tidy
 ```
 
 ## Licenças

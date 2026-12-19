@@ -15,10 +15,9 @@
     },
     {
       "name": "tidy",
-      "displayName": "Análise estática com Clang e clang-tidy",
+      "displayName": "Análise estática com clang-tidy",
       "inherits": "dev",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
       }
     }

@@ -45,7 +45,7 @@ cmake --preset dev            # configura
 cmake --build --preset dev    # compila
 ctest --preset dev            # todos os testes
 ctest --preset dev -R <nome>  # um teste
-cmake --preset tidy && cmake --build --preset tidy          # Clang + clang-tidy
+cmake --preset tidy && cmake --build --preset tidy          # clang-tidy sobre a compilação
 git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
 ```
 

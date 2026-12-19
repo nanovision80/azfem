@@ -250,9 +250,11 @@ Entra como campo novo, portanto não trava o M1.
 | Avisos | `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`, tratados como erro por `CMAKE_COMPILE_WARNING_AS_ERROR` |
 | Linguagem | C++20 sem extensões de compilador (`CMAKE_CXX_EXTENSIONS OFF`) |
 | Formatação | clang-format 22, base LLVM, recuo de 4, linhas de até 100 colunas, `PointerAlignment: Left` |
-| Análise estática | clang-tidy 22 com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes conforme o `CLAUDE.md`, com enumeradores em `snake_case` |
+| Análise estática | clang-tidy 22, rodando sobre a compilação do preset `tidy` com o compilador do ambiente, com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes conforme o `CLAUDE.md`, com enumeradores em `snake_case` |
 | SPDX | Em `.cpp`, `.hpp`, arquivos do CMake, YAML, scripts de shell e arquivos de configuração; conferido na CI |
 | Arquivos | Extensões `.hpp` e `.cpp`; fim de linha LF em todo o repositório |
+
+O preset `tidy` não fixa o Clang como compilador. No Windows, o Clang do MinGW não liga com as bibliotecas estáticas que o vcpkg compila com o GCC (Catch2 e jsoncons instanciam os mesmos templates de `std::regex`). O clang-tidy analisa do mesmo jeito sobre a compilação com GCC, e o Clang continua conferido na CI do Linux.
 
 ### D17. Titular dos direitos autorais
 

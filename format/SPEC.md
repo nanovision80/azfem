@@ -130,7 +130,7 @@ O bloco `solver` é opcional. Cada campo ausente assume o valor padrão, que tam
 
 Um arquivo é válido quando passa por quatro etapas, em ordem:
 
-1. **Sintaxe:** é JSON conforme a RFC 8259.
+1. **Sintaxe:** é JSON conforme a RFC 8259, sem chave repetida no mesmo objeto. A RFC não define o que fazer com chaves repetidas, e leitores diferentes ficariam com valores diferentes.
 2. **Versão:** `format_version` é uma versão que o leitor conhece. Esta especificação descreve a `1.0.x`. Conferir a versão antes do esquema dá a um arquivo mais novo uma mensagem clara, e não uma lista de campos desconhecidos.
 3. **Estrutura:** o arquivo segue o esquema (tipos, campos obrigatórios, unidades e valores aceitos).
 4. **Significado:** o arquivo segue as regras que o esquema não expressa:

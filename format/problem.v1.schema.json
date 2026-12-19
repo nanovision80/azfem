@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Problema de campo eletromagnético 2D",
   "description": "Estrutura do formato de entrada, versão 1.0. As regras que um esquema não expressa estão em SPEC.md.",
+  "$comment": "Coleções por identificador usam propertyNames para o nome e patternProperties \".*\" para o conteúdo. É o mesmo que additionalProperties, mas alguns validadores só apontam o campo exato do erro com patternProperties.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format_version", "physics", "geometry", "materials", "regions", "boundaries", "mesh"],
@@ -47,19 +48,21 @@
           "type": "object",
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/identifier" },
-          "additionalProperties": {
-            "description": "Coordenadas [x, y], na unidade de length_unit.",
-            "type": "array",
-            "prefixItems": [{ "type": "number" }, { "type": "number" }],
-            "minItems": 2,
-            "items": false
+          "patternProperties": {
+            ".*": {
+              "description": "Coordenadas [x, y], na unidade de length_unit.",
+              "type": "array",
+              "prefixItems": [{ "type": "number" }, { "type": "number" }],
+              "minItems": 2,
+              "items": false
+            }
           }
         },
         "curves": {
           "type": "object",
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/identifier" },
-          "additionalProperties": { "$ref": "#/$defs/segment" }
+          "patternProperties": { ".*": { "$ref": "#/$defs/segment" } }
         }
       }
     },
@@ -67,13 +70,13 @@
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "$ref": "#/$defs/identifier" },
-      "additionalProperties": { "$ref": "#/$defs/material" }
+      "patternProperties": { ".*": { "$ref": "#/$defs/material" } }
     },
     "regions": {
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "$ref": "#/$defs/identifier" },
-      "additionalProperties": { "$ref": "#/$defs/region" }
+      "patternProperties": { ".*": { "$ref": "#/$defs/region" } }
     },
     "boundaries": {
       "type": "array",
