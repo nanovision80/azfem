@@ -2,7 +2,7 @@
 
 AZFEM: software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas. Núcleo em C++20, entrada em JSON, resultados em HDF5. Alvos futuros: web, móvel e desktop.
 
-- **Estado atual:** decisões do M0 e do M1 fechadas. **M0** implementado, aguardando a CI e o aceite.
+- **Estado atual:** M0 encerrado em 19/12/2026; decisões do M1 fechadas. Próximo marco: **M1**.
 - **Projeto completo:** `docs/DESIGN.md`. Leia a seção pertinente antes de qualquer tarefa. Se este arquivo e o DESIGN divergirem, pare e aponte a divergência.
 - O nome é **AZFEM** em textos e `azfem` no projeto CMake, no namespace, no executável e no repositório. Não o coloque no formato de arquivo, que é aberto a outros programas.
 

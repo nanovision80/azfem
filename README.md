@@ -14,7 +14,7 @@
   <a href="format/LICENSE"><img src="https://img.shields.io/badge/formato-MIT-green" alt="Formato: MIT"></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
   <a href="#como-compilar"><img src="https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows-lightgrey" alt="Plataformas: Linux e Windows"></a>
-  <a href="#estado-atual"><img src="https://img.shields.io/badge/marco%20atual-M0%20%E2%80%94%20funda%C3%A7%C3%A3o-orange" alt="Marco atual: M0, fundação"></a>
+  <a href="#estado-atual"><img src="https://img.shields.io/badge/marco%20atual-M1%20%E2%80%94%20formato%20de%20entrada-orange" alt="Marco atual: M1, formato de entrada"></a>
 </p>
 
 ---
@@ -35,8 +35,8 @@ Em desenvolvimento e **ainda sem versão utilizável**. O trabalho segue por mar
 
 | Marco | Conteúdo | Estado |
 |---|---|---|
-| **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | em andamento |
-| **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | planejado |
+| **M0**, fundação | Repositório, licenças, CMake, vcpkg, Catch2, formatação, análise estática e CI | concluído |
+| **M1**, formato de entrada | Esquema JSON, especificação, validação em duas etapas e comando `validate` | próximo |
 | **M2**, magnetostática linear | Malha, elemento P1, montagem e solver direto; núcleo compilado em WebAssembly | planejado |
 | **M3**, magnetostática não linear | Curva B-H, ímãs, Newton e ponto fixo com busca linear | planejado |
 | **M4**, resultados (v0.1) | HDF5, VTU e comandos `run` e `export` | planejado |

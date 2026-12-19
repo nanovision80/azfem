@@ -3,7 +3,7 @@
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
 - **Versão do documento:** 0.6, de 19/12/2026
-- **Estado:** decisões do M0 e do M1 fechadas. M0 em andamento.
+- **Estado:** M0 encerrado em 19/12/2026. Decisões do M1 fechadas; próximo marco: M1.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -585,10 +585,10 @@ Um marco só começa com o anterior aceito por Ericson. Antes de começar, as de
 
 ### M0. Fundação
 Repositório, licenças, CMake com presets, vcpkg, Catch2, formatação, análise estática e CI.
-- [ ] Compila sem avisos com GCC e Clang no Linux e com GCC (MinGW-w64) no Windows
-- [ ] Um teste trivial roda na CI
-- [ ] README explica como compilar em uma máquina limpa e o modelo de licenças
-- [ ] `LICENSE` (GPL) e `format/LICENSE` (MIT) presentes; arquivos-fonte com SPDX
+- [x] Compila sem avisos com GCC e Clang no Linux e com GCC (MinGW-w64) no Windows
+- [x] Um teste trivial roda na CI
+- [x] README explica como compilar em uma máquina limpa e o modelo de licenças
+- [x] `LICENSE` (GPL) e `format/LICENSE` (MIT) presentes; arquivos-fonte com SPDX
 
 ### M1. Formato de entrada
 Esquema, especificação em `format/SPEC.md`, leitura, validação em duas etapas e comando `validate`.
@@ -657,3 +657,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | M0 | Teste trivial `STATIC_REQUIRE(__cplusplus >= 202002L)`. DESIGN.md no primeiro commit do `main`; o resto do M0 no branch `m0` | Teste mínimo que prova compilador, Catch2 e CI |
 | 19/12/2026 | 3.2–3.4 | Relógio fora do `core`; arquivos de configuração na estrutura; licença do Catch2 corrigida | Completar as regras do `core` e a estrutura, e alinhar a licença do Catch2 ao repositório oficial |
 | 19/12/2026 | Riscos | Sai o risco de titularidade institucional | O projeto é pessoal, sem vínculo com instituição |
+| 19/12/2026 | M0 | Encerrado por Ericson, com os quatro critérios cumpridos e a CI verde no `main` | Aceite do marco |
