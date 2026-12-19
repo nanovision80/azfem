@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Integração contínua (D15).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.cxx }})
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Usar o LLVM 22
+        run: echo /usr/lib/llvm-22/bin >> "$GITHUB_PATH"
+      - name: Obter o vcpkg
+        run: bash .github/scripts/fetch_vcpkg.sh
+      - name: Versões
+        run: |
+          "$CXX" --version
+          cmake --version
+      - name: Configurar
+        run: cmake --preset dev
+      - name: Compilar
+        run: cmake --build --preset dev
+      - name: Testar
+        run: ctest --preset dev
+
+  windows:
+    name: Windows (MinGW-w64 g++)
+    runs-on: windows-2025
+    env:
+      CXX: g++
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar o MinGW-w64 pelo MSYS2 do runner
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+          Add-Content $env:GITHUB_PATH 'C:\msys64\mingw64\bin'
+      - name: Obter o vcpkg
+        run: bash .github/scripts/fetch_vcpkg.sh
+      - name: Versões
+        run: |
+          "$CXX" --version
+          cmake --version
+      - name: Configurar
+        run: cmake --preset dev
+      - name: Compilar
+        run: cmake --build --preset dev
+      - name: Testar
+        run: ctest --preset dev
+
+  analise:
+    name: Análise estática
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Usar o LLVM 22
+        run: echo /usr/lib/llvm-22/bin >> "$GITHUB_PATH"
+      - name: Identificadores SPDX
+        run: |
+          falta=0
+          while IFS= read -r f; do
+            case "$f" in
+              format/*) esperado='MIT' ;;
+              *) esperado='GPL-3.0-or-later' ;;
+            esac
+            if ! head -n 3 "$f" | grep -q "SPDX-License-Identifier: $esperado\$"; then
+              echo "::error file=$f::falta 'SPDX-License-Identifier: $esperado' nas 3 primeiras linhas"
+              falta=1
+            fi
+          done < <(git ls-files '*.cpp' '*.hpp' '*CMakeLists.txt' '*.cmake' '*.yml' '*.sh' \
+                     .clang-format .clang-tidy .gitignore .gitattributes)
+          exit $falta
+      - name: clang-format
+        run: |
+          clang-format --version
+          git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format --dry-run --Werror
+      - name: Obter o vcpkg
+        run: bash .github/scripts/fetch_vcpkg.sh
+      - name: clang-tidy
+        run: |
+          clang-tidy --version
+          cmake --preset tidy
+          cmake --build --preset tidy

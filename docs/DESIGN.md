@@ -242,7 +242,7 @@ Entra como campo novo, portanto não trava o M1.
 | Linguagem | C++20 sem extensões de compilador (`CMAKE_CXX_EXTENSIONS OFF`) |
 | Formatação | clang-format 22, base LLVM, recuo de 4, linhas de até 100 colunas, `PointerAlignment: Left` |
 | Análise estática | clang-tidy 22 com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes em `PascalCase` para tipos, em `snake_case` para funções, variáveis e enumeradores, e sufixo `_` em membros privados |
-| SPDX | Em `.cpp`, `.hpp`, arquivos do CMake, YAML e arquivos de configuração; conferido na CI |
+| SPDX | Em `.cpp`, `.hpp`, arquivos do CMake, YAML, scripts de shell e arquivos de configuração; conferido na CI |
 | Arquivos | Extensões `.hpp` e `.cpp`; fim de linha LF em todo o repositório |
 
 ### D17. Titular dos direitos autorais
@@ -288,7 +288,8 @@ LICENSE                      GPL-3.0-or-later
 README.md
 CMakeLists.txt  CMakePresets.json  vcpkg.json
 .clang-format  .clang-tidy  .gitignore  .gitattributes
-.github/workflows/ci.yml
+.github/workflows/ci.yml     CI (D15)
+.github/scripts/             scripts da CI
 docs/DESIGN.md
 format/                      tudo aqui sob MIT
   LICENSE
