@@ -6,7 +6,7 @@ Software livre de elementos finitos 2D para campos eletromagnéticos em máquina
 - **Estado:** decisões do M0 e do M1 fechadas. M0 em andamento.
 - **Nome:** AZFEM (D1).
 
-Este arquivo é a única fonte das decisões de projeto.
+Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
 
 ---
 
@@ -241,7 +241,7 @@ Entra como campo novo, portanto não trava o M1.
 | Avisos | `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`, tratados como erro por `CMAKE_COMPILE_WARNING_AS_ERROR` |
 | Linguagem | C++20 sem extensões de compilador (`CMAKE_CXX_EXTENSIONS OFF`) |
 | Formatação | clang-format 22, base LLVM, recuo de 4, linhas de até 100 colunas, `PointerAlignment: Left` |
-| Análise estática | clang-tidy 22 com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes em `PascalCase` para tipos, em `snake_case` para funções, variáveis e enumeradores, e sufixo `_` em membros privados |
+| Análise estática | clang-tidy 22 com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes conforme o `CLAUDE.md`, com enumeradores em `snake_case` |
 | SPDX | Em `.cpp`, `.hpp`, arquivos do CMake, YAML, scripts de shell e arquivos de configuração; conferido na CI |
 | Arquivos | Extensões `.hpp` e `.cpp`; fim de linha LF em todo o repositório |
 
@@ -284,6 +284,7 @@ Para servir a web, móvel e desktop, o `core`:
 ### 3.3 Estrutura do repositório
 
 ```
+CLAUDE.md
 LICENSE                      GPL-3.0-or-later
 README.md
 CMakeLists.txt  CMakePresets.json  vcpkg.json
