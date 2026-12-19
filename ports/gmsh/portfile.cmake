@@ -31,7 +31,9 @@ if(VCPKG_TARGET_IS_MINGW)
     list(APPEND options "-DCMAKE_CXX_FLAGS=-Wa,-mbig-obj")
 endif()
 
-vcpkg_cmake_configure(SOURCE_PATH "${source_path}" OPTIONS ${options})
+# O CMake do Gmsh grava doc/texinfo/version.texi na pasta do código-fonte: as configurações de
+# depuração e de release, se rodarem ao mesmo tempo, disputam esse arquivo.
+vcpkg_cmake_configure(SOURCE_PATH "${source_path}" DISABLE_PARALLEL_CONFIGURE OPTIONS ${options})
 # Só a biblioteca: o executável gmsh recompilaria todas as fontes.
 vcpkg_cmake_build(TARGET lib)
 
