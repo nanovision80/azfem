@@ -2,8 +2,8 @@
 
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
-- **Versão do documento:** 0.5, de 18/12/2026
-- **Estado:** decisões do M0 e do M1 fechadas. Nenhum código escrito.
+- **Versão do documento:** 0.6, de 19/12/2026
+- **Estado:** decisões do M0 e do M1 fechadas. M0 em andamento.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto.
@@ -58,6 +58,10 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D11 | Nome definitivo | resolvida junto com D1 | – | **encerrada** |
 | D12 | SDK de leitura | depois da v0.1; linguagem e conteúdo a definir | após v0.1 | **adiado** |
 | D13 | Ímãs no formato de entrada | recomendado: remanência no material, direção na região | M3 | pendente |
+| D14 | Ferramentas de compilação | só código aberto: GCC e Clang, MinGW-w64 no Windows, CMake ≥ 3.28, Ninja | M0 | **decidido** |
+| D15 | Integração contínua | GitHub Actions: ubuntu-26.04 e windows-2025 | M0 | **decidido** |
+| D16 | Avisos, estilo e análise estática | avisos como erro, clang-format e clang-tidy 22, SPDX conferido na CI | M0 | **decidido** |
+| D17 | Titular dos direitos autorais | Ericson Norberto | M0 | **decidido** |
 
 ### D1. Nome
 
@@ -102,6 +106,10 @@ O formato de arquivo **não contém o nome do programa**, nem no JSON, nem nos g
 ### D4. Dependências e como obtê-las
 
 **Decidido:** lista da seção 3.4, via vcpkg em modo manifesto. O Gmsh só entra no M2, depois de D7.
+
+- Cada dependência entra no `vcpkg.json` no marco que a usa. No M0, só o Catch2.
+- O vcpkg fica fora do repositório, em um clone próprio apontado pela variável `VCPKG_ROOT`, e não como submódulo.
+- `builtin-baseline`: commit `27c5bb0a5135fc82649f2634cf0488342fd3b058` do vcpkg, de 18/12/2026, que traz o Catch2 3.16.1.
 
 | Opção | A favor | Contra |
 |---|---|---|
@@ -191,6 +199,56 @@ O M3 prevê ímãs, mas o formato ainda não diz como descrevê-los. Falta decid
 
 Entra como campo novo, portanto não trava o M1.
 
+### D14. Ferramentas de compilação
+
+**Decidido:** só ferramentas de código aberto.
+
+| Uso | Ferramenta |
+|---|---|
+| Compiladores | GCC e Clang; no Windows, GCC do MinGW-w64 pelo MSYS2 |
+| Configuração e compilação | CMake ≥ 3.28, com presets versão 8, e Ninja |
+| Dependências | vcpkg (D4) |
+| Formatação e análise estática | clang-format e clang-tidy 22 (D16) |
+
+| Opção | A favor | Contra |
+|---|---|---|
+| **Só código aberto** | Qualquer pessoa reproduz o ambiente sem licença paga; coerente com a GPL | As triplets MinGW do vcpkg são mantidas pela comunidade, não pela Microsoft |
+| Incluir o MSVC | Cobre o compilador mais usado no Windows | Ferramenta proprietária |
+
+- No Windows, o vcpkg usa a triplet `x64-mingw-static`, para as bibliotecas e para as ferramentas de compilação.
+- HDF5 e Gmsh nessa triplet são conferidos no marco que os trouxer.
+
+### D15. Integração contínua
+
+**Decidido:** GitHub Actions.
+
+| Tarefa | Runner | O que faz |
+|---|---|---|
+| Linux | `ubuntu-26.04` | Compila e testa com GCC e com Clang |
+| Windows | `windows-2025` | Compila e testa com o GCC do MinGW-w64, pelo MSYS2 do runner |
+| Análise | `ubuntu-26.04` | clang-format, clang-tidy e identificadores SPDX |
+
+- Os runners têm versão fixada no rótulo, nunca `latest`.
+- Nenhuma action além de `actions/checkout`.
+- O vcpkg é obtido no commit do `builtin-baseline` (D4), sem cache.
+
+### D16. Avisos, estilo e análise estática
+
+**Decidido:**
+
+| Item | Regra |
+|---|---|
+| Avisos | `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`, tratados como erro por `CMAKE_COMPILE_WARNING_AS_ERROR` |
+| Linguagem | C++20 sem extensões de compilador (`CMAKE_CXX_EXTENSIONS OFF`) |
+| Formatação | clang-format 22, base LLVM, recuo de 4, linhas de até 100 colunas, `PointerAlignment: Left` |
+| Análise estática | clang-tidy 22 com os grupos `bugprone`, `cppcoreguidelines`, `misc`, `modernize`, `performance` e `readability`, exceto tipo de retorno no fim e números mágicos; nomes em `PascalCase` para tipos, em `snake_case` para funções, variáveis e enumeradores, e sufixo `_` em membros privados |
+| SPDX | Em `.cpp`, `.hpp`, arquivos do CMake, YAML e arquivos de configuração; conferido na CI |
+| Arquivos | Extensões `.hpp` e `.cpp`; fim de linha LF em todo o repositório |
+
+### D17. Titular dos direitos autorais
+
+**Decidido:** Ericson Norberto, na linha de copyright de `format/LICENSE` (MIT). Os arquivos-fonte levam só o identificador SPDX.
+
 ---
 
 ## 3. Arquitetura
@@ -217,7 +275,7 @@ Cada etapa é uma função que recebe um valor e devolve outro. Os tipos `Proble
 **Regra de dependência:** tudo aponta para `core`; `core` não conhece ninguém.
 
 Para servir a web, móvel e desktop, o `core`:
-- não lê arquivos, não escreve no terminal e não lê variáveis de ambiente;
+- não lê arquivos, não escreve no terminal e não lê o relógio nem variáveis de ambiente;
 - não guarda estado global mutável;
 - não cria threads por conta própria.
 
@@ -229,6 +287,8 @@ Para servir a web, móvel e desktop, o `core`:
 LICENSE                      GPL-3.0-or-later
 README.md
 CMakeLists.txt  CMakePresets.json  vcpkg.json
+.clang-format  .clang-tidy  .gitignore  .gitattributes
+.github/workflows/ci.yml
 docs/DESIGN.md
 format/                      tudo aqui sob MIT
   LICENSE
@@ -252,7 +312,7 @@ tests/{unit,verification,regression}/
 | jsoncons | JSON e JSON Schema 2020-12 | BSL-1.0 | 1.9.0 |
 | HDF5 | Resultados | BSD-3-Clause | 2.3.0 |
 | Gmsh | Malha | GPL-2.0-or-later (o vcpkg informa LGPL, o que diverge do projeto) | 4.15.2 |
-| Catch2 | Testes | BSL-1.0 | 3.16.1 |
+| Catch2 | Testes | BSL-1.0; os scripts CMake de descoberta de testes são BSD-3-Clause | 3.16.1 |
 
 A escolha foi jsoncons, e não nlohmann/json, porque o validador usual deste para no draft 7 do JSON Schema.
 
@@ -523,7 +583,7 @@ Um marco só começa com o anterior aceito por Ericson. Antes de começar, as de
 
 ### M0. Fundação
 Repositório, licenças, CMake com presets, vcpkg, Catch2, formatação, análise estática e CI.
-- [ ] Compila sem avisos em GCC, Clang e MSVC
+- [ ] Compila sem avisos com GCC e Clang no Linux e com GCC (MinGW-w64) no Windows
 - [ ] Um teste trivial roda na CI
 - [ ] README explica como compilar em uma máquina limpa e o modelo de licenças
 - [ ] `LICENSE` (GPL) e `format/LICENSE` (MIT) presentes; arquivos-fonte com SPDX
@@ -568,7 +628,6 @@ Uma funcionalidade por vez, em ordem a decidir no fim do M4: SDK de leitura; ele
 | HDF5 ou Gmsh difíceis de levar à web | Ficam fora do `core`, que é compilado em WebAssembly desde o M2 |
 | Código GPL vazar para `format/` | Fronteira definida em D2, conferida em cada mudança na pasta |
 | Contaminação de licença | Nenhum código copiado de EFCAD, FEMM ou outros; toda dependência nova passa por consulta |
-| Titularidade, se o projeto usar tempo ou recursos do IFPB | Consultar o núcleo de inovação do campus antes de publicar |
 
 ---
 
@@ -588,3 +647,11 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 18/12/2026 | D12 | SDK depois da v0.1 | JSON e HDF5 já são lidos por bibliotecas comuns |
 | 18/12/2026 | D1, D11 | AZFEM, nome definitivo | Remete a A_z, a incógnita do solver, e evita confusão com o FEMM |
 | 18/12/2026 | D6 | `{ "value": 80, "unit": "mm" }` | O esquema recusa unidade errada e nenhum programa precisa interpretar texto |
+| 19/12/2026 | D14 | Só ferramentas de código aberto: GCC e Clang, MinGW-w64 no Windows, CMake ≥ 3.28 com presets v8 e Ninja. O MSVC sai do critério do M0 | Preferência de Ericson por ferramentas livres |
+| 19/12/2026 | D15 | CI no GitHub Actions, com ubuntu-26.04 (GCC e Clang) e windows-2025 (MinGW-w64), só `actions/checkout` e sem cache | Os dois sistemas conferidos a cada envio, só com ferramentas livres |
+| 19/12/2026 | D16 | Avisos como erro, clang-format e clang-tidy 22, SPDX conferido na CI, LF | Regras verificáveis desde o primeiro arquivo |
+| 19/12/2026 | D17 | Ericson Norberto como titular em `format/LICENSE` | Autor único do projeto |
+| 19/12/2026 | D4 | vcpkg por `VCPKG_ROOT`, com baseline 27c5bb0; cada dependência entra no marco que a usa | Nada de submódulo pesado; só o que o marco precisa (YAGNI) |
+| 19/12/2026 | M0 | Teste trivial `STATIC_REQUIRE(__cplusplus >= 202002L)`. DESIGN.md no primeiro commit do `main`; o resto do M0 no branch `m0` | Teste mínimo que prova compilador, Catch2 e CI |
+| 19/12/2026 | 3.2–3.4 | Relógio fora do `core`; arquivos de configuração na estrutura; licença do Catch2 corrigida | Completar as regras do `core` e a estrutura, e alinhar a licença do Catch2 ao repositório oficial |
+| 19/12/2026 | Riscos | Sai o risco de titularidade institucional | O projeto é pessoal, sem vínculo com instituição |
