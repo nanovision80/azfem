@@ -2,12 +2,14 @@
 
 #include "core/post/fields.hpp"
 
-#include "core/fem/reluctivity.hpp"
+#include "core/fem/bh_interpolation.hpp"
+#include "core/fem/material.hpp"
 #include "core/fem/triangle_p1.hpp"
 #include "core/model/mesh.hpp"
 #include "core/model/problem.hpp"
 #include "core/model/solution.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -32,18 +34,25 @@ std::vector<Vector2> flux_density(const Mesh& mesh, const Solution& solution) {
 }
 
 double magnetic_energy(const Problem& problem, const Mesh& mesh, const Solution& solution) {
-    std::vector<double> region_reluctivity;
-    region_reluctivity.reserve(mesh.regions.size());
+    std::vector<RegionModel> models;
+    models.reserve(mesh.regions.size());
     for (const auto& region : mesh.regions) {
-        region_reluctivity.push_back(reluctivity(problem, region));
+        models.push_back(region_model(problem, region));
+        if (models.back().magnet) {
+            // Com ímãs, a grandeza útil é a coenergia, que fica para quando houver torque (D38).
+            throw UnsupportedMaterial("a energia de problemas com ímã ainda não é calculada");
+        }
     }
     const auto induction = flux_density(mesh, solution);
     double per_length = 0.0;
     for (std::size_t triangle = 0; triangle < mesh.triangles.size(); ++triangle) {
-        const auto& field = induction.at(triangle);
-        const double squared = (field.x * field.x) + (field.y * field.y);
-        per_length += 0.5 * region_reluctivity.at(mesh.triangle_regions.at(triangle)) * squared *
-                      triangle_p1(vertices(mesh, triangle)).area;
+        const auto& model = models.at(mesh.triangle_regions.at(triangle));
+        const double magnitude = std::hypot(induction.at(triangle).x, induction.at(triangle).y);
+        // w(B) = ∫₀ᴮ H db: exata para a curva interpolada e ½νB² nos materiais lineares (D38).
+        const double density = model.curve.has_value()
+                                   ? energy_density(model.curve.value(), magnitude)
+                                   : 0.5 * model.reluctivity * magnitude * magnitude;
+        per_length += density * triangle_p1(vertices(mesh, triangle)).area;
     }
     return problem.depth * per_length;
 }

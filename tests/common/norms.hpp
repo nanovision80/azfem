@@ -4,7 +4,6 @@
 
 #include "core/model/mesh.hpp"
 #include "core/model/problem.hpp"
-#include "core/post/fields.hpp"
 
 #include <functional>
 #include <vector>

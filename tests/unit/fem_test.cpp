@@ -2,7 +2,8 @@
 
 // Triângulo P1 e relutividade (DESIGN, 4.2 e D30), conferidos com valores calculados à mão.
 
-#include "core/fem/reluctivity.hpp"
+#include "core/fem/bh_interpolation.hpp"
+#include "core/fem/material.hpp"
 #include "core/fem/triangle_p1.hpp"
 #include "core/model/constants.hpp"
 #include "core/model/problem.hpp"
@@ -12,7 +13,10 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <numbers>
+#include <stdexcept>
 
 using azfem::Point;
 using Catch::Matchers::WithinAbs;
@@ -78,17 +82,50 @@ TEST_CASE("cada linha da matriz soma zero: um potencial constante não gera camp
     }
 }
 
-TEST_CASE("relutividade de material linear", "[fem]") {
+TEST_CASE("material linear: ν constante e igual nas duas formas", "[fem][material]") {
     azfem::Problem problem;
     problem.materials["iron"] = {.magnetic = azfem::LinearMagnetic{.mu_r = 2.0}};
     problem.regions["core"].material = "iron";
-    CHECK_THAT(azfem::reluctivity(problem, "core"),
-               WithinRel(1.0 / (2.0 * azfem::vacuum_permeability), tolerance));
+    problem.regions["core"].current_density = 3e6;
+    const auto model = azfem::region_model(problem, "core");
+    CHECK_THAT(model.current_density, WithinRel(3e6, tolerance));
+    const auto values = azfem::reluctivity(model, 1.7);
+    CHECK_THAT(values.secant, WithinRel(1.0 / (2.0 * azfem::vacuum_permeability), tolerance));
+    CHECK_THAT(values.differential, WithinRel(values.secant, tolerance));
 }
 
-TEST_CASE("curva B-H é recusada até o M3", "[fem]") {
+TEST_CASE("curva B-H: ν secante é H/B e a diferencial é dH/dB", "[fem][material]") {
     azfem::Problem problem;
-    problem.materials["steel"] = {.magnetic = azfem::BhCurve{.b = {0.0, 1.0}, .h = {0.0, 100.0}}};
+    const azfem::BhCurve data{.b = {0.0, 1.0, 2.0}, .h = {0.0, 100.0, 1000.0}};
+    problem.materials["steel"] = {.magnetic = data};
     problem.regions["core"].material = "steel";
-    CHECK_THROWS_AS((void)azfem::reluctivity(problem, "core"), azfem::UnsupportedMaterial);
+    const auto model = azfem::region_model(problem, "core");
+    CHECK(model.curve.has_value());
+    const auto curve = azfem::interpolate(data);
+    const auto values = azfem::reluctivity(model, 1.5);
+    CHECK_THAT(values.secant, WithinRel(azfem::field_strength(curve, 1.5) / 1.5, tolerance));
+    CHECK_THAT(values.differential,
+               WithinRel(azfem::differential_reluctivity(curve, 1.5), tolerance));
+    // Com B = 0, ν tende à inclinação inicial da curva.
+    const auto at_zero = azfem::reluctivity(model, 0.0);
+    CHECK_THAT(at_zero.secant, WithinRel(azfem::differential_reluctivity(curve, 0.0), tolerance));
+}
+
+TEST_CASE("ímã: ν de recuo e remanência na direção da região", "[fem][material]") {
+    azfem::Problem problem;
+    problem.materials["ndfeb"] = {.magnetic = azfem::Magnet{.remanence = 1.2, .mu_r = 1.05}};
+    problem.regions["pole"].material = "ndfeb";
+    problem.regions["pole"].magnetization_direction = std::numbers::pi / 6.0; // 30°
+    const auto model = azfem::region_model(problem, "pole");
+    CHECK(model.magnet);
+    CHECK_THAT(model.reluctivity, WithinRel(1.0 / (1.05 * azfem::vacuum_permeability), tolerance));
+    CHECK_THAT(model.remanence.x, WithinRel(1.2 * std::sqrt(3.0) / 2.0, tolerance));
+    CHECK_THAT(model.remanence.y, WithinRel(0.6, tolerance));
+}
+
+TEST_CASE("ímã sem direção de magnetização é recusado", "[fem][material]") {
+    azfem::Problem problem;
+    problem.materials["ndfeb"] = {.magnetic = azfem::Magnet{.remanence = 1.2, .mu_r = 1.05}};
+    problem.regions["pole"].material = "ndfeb";
+    CHECK_THROWS_AS((void)azfem::region_model(problem, "pole"), std::invalid_argument);
 }

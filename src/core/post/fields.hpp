@@ -10,11 +10,6 @@
 
 namespace azfem {
 
-struct Vector2 {
-    double x = 0.0;
-    double y = 0.0;
-};
-
 // Indução magnética em cada triângulo, em T: B = (∂A/∂y, −∂A/∂x), constante no P1 (DESIGN, 4.2).
 [[nodiscard]] std::vector<Vector2> flux_density(const Mesh& mesh, const Solution& solution);
 

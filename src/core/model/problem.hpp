@@ -35,6 +35,12 @@ struct Point {
     double y = 0.0;
 };
 
+// Vetor no plano, como a indução B ou a remanência B_r, em T.
+struct Vector2 {
+    double x = 0.0;
+    double y = 0.0;
+};
+
 // Segmento de reta entre dois pontos, pelos identificadores.
 struct Segment {
     std::string start;
@@ -51,8 +57,14 @@ struct BhCurve {
     std::vector<double> h;
 };
 
+// Ímã com permeabilidade de recuo constante (DESIGN, 4.2 e D13); remanência em T.
+struct Magnet {
+    double remanence = 0.0;
+    double mu_r = 1.0;
+};
+
 struct Material {
-    std::variant<LinearMagnetic, BhCurve> magnetic;
+    std::variant<LinearMagnetic, BhCurve, Magnet> magnetic;
 };
 
 // Identificadores de curvas em sequência, formando um laço fechado.
@@ -63,6 +75,8 @@ struct Region {
     std::vector<Loop> holes;
     std::string material;
     std::optional<double> current_density; // A/m²
+    // Direção de magnetização dos ímãs, em rad, a partir de +x no sentido anti-horário (D13).
+    std::optional<double> magnetization_direction;
 };
 
 // Condição de Dirichlet: potencial vetor fixado nas curvas, em Wb/m.

@@ -4,7 +4,6 @@
 
 #include "core/model/constants.hpp"
 #include "core/model/problem.hpp"
-#include "core/post/fields.hpp"
 
 #include <cmath>
 #include <numbers>

@@ -3,7 +3,6 @@
 #pragma once
 
 #include "core/model/problem.hpp"
-#include "core/post/fields.hpp"
 
 // Soluções analíticas dos casos 1 e 2 da seção 7 do DESIGN.
 namespace azfem::test {
