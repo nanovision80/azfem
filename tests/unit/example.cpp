@@ -4,6 +4,7 @@
 
 #include "example_problem.hpp"
 #include "io_json/io_json.hpp"
+#include "magnet_example.hpp"
 
 #include <jsoncons/json.hpp>
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
@@ -17,6 +18,8 @@
 namespace azfem::test {
 
 std::string example_text() { return std::string(embedded::example_problem); }
+
+std::string magnet_example_text() { return std::string(embedded::magnet_example); }
 
 // Os parâmetros são todos textos; nas chamadas, o JSON Pointer e o valor JSON se distinguem à
 // vista. NOLINTNEXTLINE(bugprone-easily-swappable-parameters)

@@ -67,6 +67,7 @@ Cada material tem o bloco `magnetic`, com uma das variantes:
 |---|---|---|
 | `linear` | `mu_r`, número puro | `mu_r` > 0 |
 | `bh_curve` | `b` em T e `h` em A/m, cada um com `values` e `unit` | Ver abaixo |
+| `magnet` | `remanence` em T, com `value` e `unit`; `mu_r`, número puro | remanência > 0 e `mu_r` > 0 |
 
 A curva B-H:
 
@@ -76,6 +77,8 @@ A curva B-H:
 
 Entre os pontos, a interpolação preserva a monotonicidade. Acima do último ponto, H cresce com a inclinação do vácuo, dH/dB = 1/μ₀.
 
+O ímã tem permeabilidade de recuo constante: H = ν (B − B_r), com ν = 1/(μ₀ μ_r) e |B_r| igual à remanência. A direção de B_r fica na região (seção 8), de modo que um só material serve a todos os polos.
+
 ## 8. Regiões, fontes e condições de contorno
 
 Cada região tem:
@@ -84,6 +87,7 @@ Cada região tem:
 - `holes`: opcional, a lista de laços dos furos, cada um dentro do laço externo;
 - `material`: o identificador de um material;
 - `source`: opcional. Na versão 1.0 só existe `current_density`, a densidade de corrente uniforme na direção z.
+- `magnetization_direction`: obrigatório em região de material `magnet` e proibido nas demais. É o ângulo de B_r, medido a partir de +x no sentido anti-horário. Uma região tem uma só direção.
 
 Regiões não se sobrepõem. Um furo sem região dentro dele fica fora do domínio.
 
@@ -113,6 +117,7 @@ Toda grandeza com dimensão traz o número e a unidade juntos. Há três formas:
 | Indução magnética | `T` |
 | Campo magnético | `A/m` |
 | Potencial vetor | `Wb/m` |
+| Ângulo | `deg`, `rad` |
 
 Unidade nova é acréscimo compatível: exige versão menor do formato.
 
@@ -142,6 +147,7 @@ Um arquivo é válido quando passa por quatro etapas, em ordem:
    6. As regiões não se sobrepõem.
    7. Em cada curva B-H, `b` e `h` têm o mesmo tamanho e são estritamente crescentes.
    8. Cada curva tem no máximo uma condição de contorno.
+   9. Região de material `magnet` tem `magnetization_direction`, e só ela tem.
 
 As regras 4 a 6 usam uma **tolerância geométrica** de 1e-9 vezes a diagonal da caixa que envolve todos os pontos: duas posições mais próximas que isso são consideradas a mesma.
 

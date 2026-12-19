@@ -85,11 +85,15 @@ ojson magnetic(const Material& material) {
     if (const auto* const linear = std::get_if<LinearMagnetic>(&material.magnetic)) {
         result.insert_or_assign("type", "linear");
         result.insert_or_assign("mu_r", linear->mu_r);
-    } else {
-        const auto& bh_curve = std::get<BhCurve>(material.magnetic);
+    } else if (const auto* const bh_curve = std::get_if<BhCurve>(&material.magnetic)) {
         result.insert_or_assign("type", "bh_curve");
-        result.insert_or_assign("b", curve(bh_curve.b, si_induction));
-        result.insert_or_assign("h", curve(bh_curve.h, si_magnetic_field));
+        result.insert_or_assign("b", curve(bh_curve->b, si_induction));
+        result.insert_or_assign("h", curve(bh_curve->h, si_magnetic_field));
+    } else {
+        const auto& magnet = std::get<Magnet>(material.magnetic);
+        result.insert_or_assign("type", "magnet");
+        result.insert_or_assign("remanence", quantity(magnet.remanence, si_induction));
+        result.insert_or_assign("mu_r", magnet.mu_r);
     }
     return result;
 }
@@ -111,6 +115,10 @@ ojson region(const Region& region) {
         source.insert_or_assign("value", region.current_density.value());
         source.insert_or_assign("unit", std::string(si_current_density));
         result.insert_or_assign("source", std::move(source));
+    }
+    if (region.magnetization_direction.has_value()) {
+        result.insert_or_assign("magnetization_direction",
+                                quantity(region.magnetization_direction.value(), si_angle));
     }
     return result;
 }

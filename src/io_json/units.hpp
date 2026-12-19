@@ -22,6 +22,7 @@ inline constexpr std::string_view si_current_density = "A/m2";
 inline constexpr std::string_view si_induction = "T";
 inline constexpr std::string_view si_magnetic_field = "A/m";
 inline constexpr std::string_view si_vector_potential = "Wb/m";
+inline constexpr std::string_view si_angle = "rad";
 
 // Todas as unidades aceitas pelo formato. A lista de cada grandeza pertence ao esquema; um
 // teste confere que as duas coincidem.

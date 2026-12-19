@@ -5,6 +5,7 @@ add_executable(unit_tests
     example.cpp
     fem_test.cpp
     mesher_test.cpp
+    read_magnet_test.cpp
     read_meaning_test.cpp
     read_structure_test.cpp
     read_syntax_test.cpp
@@ -18,4 +19,5 @@ target_link_libraries(unit_tests PRIVATE io_json mesher_gmsh jsoncons::jsoncons 
 # Os testes unitários não abrem arquivos: esquema e exemplo entram no binário.
 embed_text_file(unit_tests "${PROJECT_SOURCE_DIR}/format/problem.v1.schema.json" problem_schema)
 embed_text_file(unit_tests "${PROJECT_SOURCE_DIR}/format/examples/conductor_in_steel_box.json" example_problem)
+embed_text_file(unit_tests "${PROJECT_SOURCE_DIR}/format/examples/magnet_in_air_box.json" magnet_example)
 catch_discover_tests(unit_tests)

@@ -104,6 +104,24 @@ void check_bh_curves(const Problem& problem, Issues& issues) {
     }
 }
 
+// Região de material ímã tem direção de magnetização, e só ela (DESIGN, D13).
+void check_magnetization(const Problem& problem, Issues& issues) {
+    for (const auto& [name, region] : problem.regions) {
+        const auto material = problem.materials.find(region.material);
+        if (material == problem.materials.end()) {
+            continue; // já relatado como referência inexistente
+        }
+        const bool magnet = std::holds_alternative<Magnet>(material->second.magnetic);
+        if (magnet && !region.magnetization_direction.has_value()) {
+            issues.push_back({.path = region_path(name),
+                              .message = "região de ímã precisa de magnetization_direction"});
+        } else if (!magnet && region.magnetization_direction.has_value()) {
+            issues.push_back({.path = region_path(name) + "/magnetization_direction",
+                              .message = "magnetization_direction só vale para material ímã"});
+        }
+    }
+}
+
 void check_single_condition(const Problem& problem, Issues& issues) {
     std::map<std::string, std::string> fixed_by; // curva → condição que a fixa
     for (std::size_t boundary_index = 0; boundary_index < problem.boundaries.size();
@@ -439,6 +457,7 @@ std::vector<InputIssue> check_meaning(const Problem& problem) {
     check_references(problem, issues);
     const bool references_exist = issues.empty();
     check_bh_curves(problem, issues);
+    check_magnetization(problem, issues);
     check_single_condition(problem, issues);
     if (!references_exist) {
         return issues;

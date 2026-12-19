@@ -14,6 +14,9 @@ namespace azfem::test {
 // O exemplo conductor_in_steel_box.json, como texto.
 [[nodiscard]] std::string example_text();
 
+// O exemplo magnet_in_air_box.json, como texto.
+[[nodiscard]] std::string magnet_example_text();
+
 // `text` com o valor em `pointer` (JSON Pointer) trocado pelo JSON `value`, ou acrescentado se
 // o campo não existir.
 [[nodiscard]] std::string with(std::string_view text, std::string_view pointer,

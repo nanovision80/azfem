@@ -117,6 +117,7 @@
     "induction_unit": { "enum": ["T"] },
     "magnetic_field_unit": { "enum": ["A/m"] },
     "vector_potential_unit": { "enum": ["Wb/m"] },
+    "angle_unit": { "enum": ["deg", "rad"] },
     "positive_length": {
       "type": "object",
       "additionalProperties": false,
@@ -148,7 +149,7 @@
       "type": "object",
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["linear", "bh_curve"] }
+        "type": { "enum": ["linear", "bh_curve", "magnet"] }
       },
       "allOf": [
         {
@@ -158,6 +159,10 @@
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "bh_curve" } } },
           "then": { "$ref": "#/$defs/bh_curve" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "magnet" } } },
+          "then": { "$ref": "#/$defs/magnet" }
         }
       ]
     },
@@ -182,6 +187,39 @@
         "type": { "const": "bh_curve" },
         "b": { "$ref": "#/$defs/induction_values" },
         "h": { "$ref": "#/$defs/magnetic_field_values" }
+      }
+    },
+    "magnet": {
+      "description": "Ímã com permeabilidade de recuo constante. A direção da magnetização fica na região.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "remanence", "mu_r"],
+      "properties": {
+        "type": { "const": "magnet" },
+        "remanence": { "$ref": "#/$defs/positive_induction" },
+        "mu_r": {
+          "description": "Permeabilidade relativa de recuo.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "positive_induction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "$ref": "#/$defs/induction_unit" }
+      }
+    },
+    "angle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "$ref": "#/$defs/angle_unit" }
       }
     },
     "induction_values": {
@@ -217,7 +255,11 @@
         "outer": { "$ref": "#/$defs/loop" },
         "holes": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
         "material": { "$ref": "#/$defs/identifier" },
-        "source": { "$ref": "#/$defs/current_density" }
+        "source": { "$ref": "#/$defs/current_density" },
+        "magnetization_direction": {
+          "description": "Só em regiões de ímã: ângulo a partir de +x, no sentido anti-horário.",
+          "$ref": "#/$defs/angle"
+        }
       }
     },
     "loop": {

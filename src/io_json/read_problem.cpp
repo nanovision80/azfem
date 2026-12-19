@@ -237,8 +237,13 @@ Metadata to_metadata(const json& document) {
 
 Material to_material(const json& material) {
     const auto& magnetic = material.at("magnetic");
-    if (magnetic.at("type").as<std::string>() == "linear") {
+    const auto type = magnetic.at("type").as<std::string>();
+    if (type == "linear") {
         return {.magnetic = LinearMagnetic{.mu_r = magnetic.at("mu_r").as<double>()}};
+    }
+    if (type == "magnet") {
+        return {.magnetic = Magnet{.remanence = quantity(magnetic.at("remanence")),
+                                   .mu_r = magnetic.at("mu_r").as<double>()}};
     }
     return {.magnetic =
                 BhCurve{.b = curve_values(magnetic.at("b")), .h = curve_values(magnetic.at("h"))}};
@@ -255,6 +260,9 @@ Region to_region(const json& region) {
     }
     if (region.contains("source")) {
         result.current_density = quantity(region.at("source"));
+    }
+    if (region.contains("magnetization_direction")) {
+        result.magnetization_direction = quantity(region.at("magnetization_direction"));
     }
     return result;
 }

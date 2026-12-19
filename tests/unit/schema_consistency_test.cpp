@@ -63,8 +63,9 @@ TEST_CASE("toda unidade do esquema tem conversão para SI, e só elas", "[schema
 }
 
 TEST_CASE("as unidades usadas na gravação são SI, com fator 1", "[schema][units]") {
-    for (const auto unit : {azfem::si_length, azfem::si_current_density, azfem::si_induction,
-                            azfem::si_magnetic_field, azfem::si_vector_potential}) {
+    for (const auto unit :
+         {azfem::si_length, azfem::si_current_density, azfem::si_induction,
+          azfem::si_magnetic_field, azfem::si_vector_potential, azfem::si_angle}) {
         const auto factors = azfem::unit_factors();
         const auto factor = std::ranges::find(factors, unit, &azfem::UnitFactor::unit);
         REQUIRE(factor != factors.end());
