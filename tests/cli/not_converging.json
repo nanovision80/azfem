@@ -1,0 +1,61 @@
+{
+  "format_version": "1.0.0",
+  "metadata": { "title": "Exemplo que não converge em uma iteração de ponto fixo" },
+  "physics": {
+    "type": "magnetic",
+    "regime": "static",
+    "symmetry": "planar",
+    "depth": { "value": 80, "unit": "mm" }
+  },
+  "geometry": {
+    "length_unit": "mm",
+    "points": {
+      "p1": [0, 0], "p2": [60, 0], "p3": [60, 60], "p4": [0, 60],
+      "q1": [20, 20], "q2": [40, 20], "q3": [40, 40], "q4": [20, 40]
+    },
+    "curves": {
+      "c1": { "type": "segment", "start": "p1", "end": "p2" },
+      "c2": { "type": "segment", "start": "p2", "end": "p3" },
+      "c3": { "type": "segment", "start": "p3", "end": "p4" },
+      "c4": { "type": "segment", "start": "p4", "end": "p1" },
+      "d1": { "type": "segment", "start": "q1", "end": "q2" },
+      "d2": { "type": "segment", "start": "q2", "end": "q3" },
+      "d3": { "type": "segment", "start": "q3", "end": "q4" },
+      "d4": { "type": "segment", "start": "q4", "end": "q1" }
+    }
+  },
+  "materials": {
+    "copper": { "magnetic": { "type": "linear", "mu_r": 1 } },
+    "steel": {
+      "magnetic": {
+        "type": "bh_curve",
+        "b": { "values": [0, 0.8, 1.2, 1.5, 1.8], "unit": "T" },
+        "h": { "values": [0, 120, 350, 1500, 11000], "unit": "A/m" }
+      }
+    }
+  },
+  "regions": {
+    "box": {
+      "outer": ["c1", "c2", "c3", "c4"],
+      "holes": [["d1", "d2", "d3", "d4"]],
+      "material": "steel"
+    },
+    "bar": {
+      "outer": ["d1", "d2", "d3", "d4"],
+      "material": "copper",
+      "source": { "type": "current_density", "value": 5, "unit": "A/mm2" }
+    }
+  },
+  "boundaries": [
+    {
+      "curves": ["c1", "c2", "c3", "c4"],
+      "condition": { "type": "dirichlet", "value": 0, "unit": "Wb/m" }
+    }
+  ],
+  "mesh": { "size": { "value": 2, "unit": "mm" } },
+  "solver": {
+    "nonlinear_method": "fixed_point",
+    "tolerance": 1e-8,
+    "max_iterations": 1
+  }
+}

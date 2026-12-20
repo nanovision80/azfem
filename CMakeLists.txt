@@ -10,7 +10,7 @@ if(CMAKE_HOST_WIN32)
     set(VCPKG_HOST_TRIPLET x64-mingw-static CACHE STRING "Triplet do vcpkg para ferramentas")
 endif()
 
-project(azfem LANGUAGES CXX)
+project(azfem VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
