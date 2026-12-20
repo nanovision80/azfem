@@ -3,7 +3,7 @@
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
 - **Versão do documento:** 0.9, de 19/12/2026
-- **Estado:** M0, M1 e M2 encerrados em 19/12/2026. M3 em andamento.
+- **Estado:** M0, M1, M2 e M3 encerrados em 19/12/2026. Próximo marco: M4.
 - **Nome:** AZFEM (D1).
 
 Este arquivo é a única fonte das decisões de projeto. O `CLAUDE.md` aponta para cá e não as repete.
@@ -689,11 +689,11 @@ Malha pelo Gmsh, elemento P1, montagem e solver direto.
 
 ### M3. Magnetostática não linear
 Curva B-H, ímãs, Newton e ponto fixo com busca linear.
-- [ ] Os dois métodos chegam à mesma solução, com diferença relativa abaixo de 1e-5 e tolerância 1e-8
-- [ ] A matriz tangente confere com diferenças finitas do resíduo
-- [ ] O caso de saturação extrema da seção 4.4 (1000 A/mm²) converge com os dois métodos
-- [ ] Caso 4 com diferença de energia abaixo de 1% em relação ao GetDP (D34)
-- [ ] Casos 6 e 7 da seção 7 com as ordens da D36
+- [x] Os dois métodos chegam à mesma solução, com diferença relativa abaixo de 1e-5 e tolerância 1e-8
+- [x] A matriz tangente confere com diferenças finitas do resíduo
+- [x] O caso de saturação extrema da seção 4.4 (1000 A/mm²) converge com os dois métodos
+- [x] Caso 4 com diferença de energia abaixo de 1% em relação ao GetDP (D34)
+- [x] Casos 6 e 7 da seção 7 com as ordens da D36
 
 ### M4. Resultados: v0.1
 HDF5, VTU e comandos `run` e `export`.
@@ -773,3 +773,4 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D38 | Energia exata para a curva interpolada; recusada com ímãs no M3 | Coenergia só quando houver torque |
 | 19/12/2026 | D35 | Ponto fixo com até 2000 iterações no teste do caso 4; exemplo e padrão de 200 mantidos | Precisa de 571 iterações; mudar o padrão mudaria o formato |
 | 19/12/2026 | D34 | GetDP na malha do exemplo, exportada em MSH 2.2 por um programa em `tests/regression` | Comparar o solver, e não a discretização, que erra 3% em 2 mm |
+| 19/12/2026 | M3 | Encerrado por Ericson, com os cinco critérios cumpridos e a CI verde | Aceite do marco |
