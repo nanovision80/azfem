@@ -47,14 +47,33 @@ Ainda não há capturas de tela. Elas entram aqui quando o programa produzir os 
 
 ## Uso
 
-Um problema é descrito em um arquivo JSON, e o programa de linha de comando `azfem` confere se ele é válido:
+Um problema é descrito em um arquivo JSON. O programa de linha de comando `azfem` resolve o problema, grava o resultado e o exporta para o ParaView:
 
 ```console
-$ azfem validate format/examples/conductor_in_steel_box.json
-válido
+$ azfem run format/examples/conductor_in_steel_box.json resultado.vtkhdf
+convergiu em 11 iterações
+$ azfem export resultado.vtkhdf resultado.vtu
+$ azfem status format/examples/conductor_in_steel_box.json resultado.vtkhdf
+atualizado
 ```
 
-Se houver erros, todos os da mesma etapa aparecem juntos, cada um com o caminho do campo:
+| Comando | O que faz |
+|---|---|
+| `azfem validate <arquivo>` | Confere se o arquivo de problema é válido |
+| `azfem run <problema.json> <resultado.vtkhdf>` | Resolve o problema e grava o resultado. Sem convergir, grava o resultado mesmo assim, com o histórico |
+| `azfem export <resultado.vtkhdf> <saida.vtu>` | Exporta o resultado para VTU |
+| `azfem status <problema.json> <resultado.vtkhdf>` | Diz se o resultado ainda corresponde ao arquivo de problema |
+
+O `.vtkhdf` abre direto no ParaView. Ele guarda a malha, o potencial A nos nós, a densidade de fluxo B e a região de cada triângulo, e também o arquivo de entrada, a entrada com os valores padrão preenchidos e o histórico de convergência. O formato está em [`format/RESULTS.md`](format/RESULTS.md).
+
+| Código de saída | `validate` | `run` | `export` | `status` |
+|---|---|---|---|---|
+| 0 | válido | convergiu | exportado | atualizado |
+| 1 | inválido | entrada inválida | não é um resultado | desatualizado |
+| 2 | uso errado ou arquivo ilegível | uso errado, arquivo ilegível ou não gravável | uso errado, arquivo ilegível ou não gravável | uso errado, arquivo ilegível ou resultado inválido |
+| 3 | – | não convergiu | – | – |
+
+Se o arquivo de problema tiver erros, todos os da mesma etapa aparecem juntos, cada um com o caminho do campo:
 
 ```console
 $ azfem validate problema.json
@@ -63,13 +82,7 @@ $ azfem validate problema.json
 /boundaries/1/curves/0: a curva "c2" já tem condição de contorno em /boundaries/0
 ```
 
-| Código de saída | Significado |
-|---|---|
-| 0 | Arquivo válido |
-| 1 | Arquivo inválido |
-| 2 | Uso errado ou arquivo ilegível |
-
-Os erros de estrutura vêm do validador de esquema, em inglês; os demais, em português. Os comandos `run` e `export`, que resolvem o problema e gravam os resultados, chegam no M4.
+Os erros de estrutura vêm do validador de esquema, em inglês; os demais, em português.
 
 Veja um trecho de um arquivo de problema:
 
@@ -95,7 +108,7 @@ Veja um trecho de um arquivo de problema:
 }
 ```
 
-O exemplo completo, com geometria, regiões, fontes e condições de contorno, está em [`format/examples/`](format/examples/conductor_in_steel_box.json), e a especificação do formato, em [`format/SPEC.md`](format/SPEC.md).
+O exemplo completo, com geometria, regiões, fontes e condições de contorno, está em [`format/examples/`](format/examples/conductor_in_steel_box.json), e a especificação do formato, em [`format/SPEC.md`](format/SPEC.md). O bloco `solver` é opcional: sem ele, valem os padrões.
 
 ## Como compilar
 
