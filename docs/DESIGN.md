@@ -2,7 +2,7 @@
 
 Software livre de elementos finitos 2D para campos eletromagnéticos em máquinas elétricas.
 
-- **Versão do documento:** 0.9, de 19/12/2026
+- **Versão do documento:** 0.10, de 19/12/2026
 - **Estado:** M0, M1, M2 e M3 encerrados em 19/12/2026. Próximo marco: M4.
 - **Nome:** AZFEM (D1).
 
@@ -53,7 +53,7 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D6 | Unidades no JSON | objeto `value` + `unit` | M1 | **decidido** |
 | D7 | Malhador | Gmsh 4.15.2 por porta própria do vcpkg, só a biblioteca com o módulo de malha | M2 | **decidido** |
 | D8 | Técnicas oferecidas na v0.1 | só o método não linear: Newton (padrão) ou ponto fixo | M2 | **decidido** |
-| D9 | Layout do HDF5 | recomendado: compatível com VTKHDF | M4 | pendente |
+| D9 | Layout do HDF5 | VTKHDF 1.0 em `/VTKHDF` e grupo próprio `/run` | M4 | **decidido** |
 | D10 | Interface gráfica | recomendado: uma base web para os três alvos | após v0.1 | pendente |
 | D11 | Nome definitivo | resolvida junto com D1 | – | **encerrada** |
 | D12 | SDK de leitura | depois da v0.1; linguagem e conteúdo a definir | após v0.1 | **adiado** |
@@ -83,6 +83,15 @@ Item "pendente" não pode ser resolvido durante a implementação. A coluna "Tra
 | D36 | Verificação do M3 | coaxial com aço não linear e ímã cilíndrico, com ordem | M3 | **decidido** |
 | D37 | Conferência da tangente | diferenças centrais, passo e tolerância de 10⁻⁶ | M3 | **decidido** |
 | D38 | Energia com curva B-H | ∫ w(B) dA exata para a curva interpolada; recusada com ímãs | M3 | **decidido** |
+| D39 | Especificação dos resultados | `format/RESULTS.md`, sob MIT, com versão própria | M4 | **decidido** |
+| D40 | Resultado desatualizado | `azfem status` compara a entrada com `/run/input`, byte a byte | M4 | **decidido** |
+| D41 | Comandos `run`, `export` e `status` | caminhos explícitos; `run` sai com 3 sem convergência | M4 | **decidido** |
+| D42 | Versão do programa no resultado | a de `project()`, sem o commit do Git | M4 | **decidido** |
+| D43 | HDF5 | 2.3.0, só a API C, sem compressão, em memória | M4 | **decidido** |
+| D44 | Exportação VTU | XML em texto, por código próprio | M4 | **decidido** |
+| D45 | Conferência com o ParaView | VTK 9.7.2 do PyPI na CI e conferência manual | M4 | **decidido** |
+| D46 | Dependências só em release | triplets próprios com `VCPKG_BUILD_TYPE=release` | M4 | **decidido** |
+| D47 | Avisos de licença nos binários | no pedido de publicação da v0.1 | release da v0.1 | **decidido** |
 
 ### D1. Nome
 
@@ -205,6 +214,14 @@ O Gmsh 5 só fica sob AGPL quando compilado com certos componentes opcionais. Co
 As outras entram depois como campos opcionais, sem quebrar arquivos antigos.
 
 ### D9. Layout do HDF5
+
+**Decidido:** VTKHDF no grupo `/VTKHDF`, com `Version` [1, 0] e `Type` "UnstructuredGrid", e o grupo próprio `/run`, que a norma deixa fora do seu escopo. A especificação completa fica em `format/RESULTS.md` (D39).
+
+- `Version` [1, 0]: a malha não estruturada sem tempo não mudou desde a versão 1.0, e os leitores da 2.x leem a 1.0. Séries temporais vão exigir a 2.0.
+- `/VTKHDF`: `Points` (m, com z = 0), `Connectivity`, `Offsets`, `Types` (5, o triângulo), `PointData/A` (Wb/m), `CellData/B` com três componentes (T, com B_z = 0) e `CellData/region`, o índice em `/run/region_names`.
+- `/run`: `input` (a entrada, byte a byte), `effective_input` (a entrada com todos os padrões, em SI, escrita por `write_problem`), `residuals` (‖r‖/‖r₀‖ antes da primeira iteração e depois de cada uma) e `region_names`. Atributos: `format_version` ("1.0.0"), `software` (D42) e `status` ("converged" ou "not_converged").
+- Cada campo com dimensão leva o atributo `unit`.
+- Em relação ao rascunho da seção 6, saem `@input_sha256` (D40) e `@git_commit` (D42).
 
 | Opção | A favor | Contra |
 |---|---|---|
@@ -451,6 +468,63 @@ No teste de concordância entre os métodos, o ponto fixo roda com `max_iteratio
 
 **Decidido:** W = profundidade × ∫ w(B) dA, com w(B) = ∫₀ᴮ H db calculada exatamente para a curva interpolada. Com ímãs, a energia é recusada no M3: a definição adequada, a coenergia, fica para quando houver torque.
 
+### D39. Especificação dos resultados
+
+**Decidido:** `format/RESULTS.md`, sob MIT, como a entrada em `format/SPEC.md` (D18). O formato de resultados tem versão própria, em `/run@format_version`, independente da versão da entrada, e segue as mesmas regras de evolução. A seção 6 passa a apontar para lá.
+
+### D40. Resultado desatualizado
+
+**Decidido:** `azfem status <problema.json> <resultado.vtkhdf>` compara o arquivo de entrada com `/run/input`, byte a byte, e responde "atualizado" ou "desatualizado".
+
+- A entrada já está guardada inteira no resultado. Um hash repetiria a informação e exigiria uma implementação de SHA-256.
+- Uma mudança só de formatação também conta como desatualização, o que é conservador.
+
+### D41. Comandos `run`, `export` e `status`
+
+**Decidido:** caminhos explícitos, sem nomes derivados e sem biblioteca de argumentos, como na D24.
+
+| Comando | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| `azfem run <problema.json> <resultado.vtkhdf>` | convergiu | entrada inválida | uso errado, arquivo ilegível ou não gravável | não convergiu |
+| `azfem export <resultado.vtkhdf> <saida.vtu>` | exportado | não é um resultado válido | uso errado, arquivo ilegível ou não gravável | – |
+| `azfem status <problema.json> <resultado.vtkhdf>` | atualizado | desatualizado | uso errado, arquivo ilegível ou resultado inválido | – |
+
+- Sem convergência, o `run` grava o resultado mesmo assim, com o estado e o histórico (D5).
+- Um problema que o solver recusa, como uma parte do domínio sem potencial imposto (D32), também é entrada inválida.
+- O `run` informa na saída padrão quantas iterações fez.
+
+### D42. Versão do programa no resultado
+
+**Decidido:** a versão de `project(azfem VERSION ...)`, 0.1.0 na v0.1, gravada em `/run@software` como "azfem 0.1.0". Sem o commit do Git: lido na configuração do CMake, ele fica desatualizado entre compilações; lido a cada compilação, exige um passo a mais no build.
+
+### D43. HDF5
+
+**Decidido:** HDF5 2.3.0 do baseline (D4), sem os recursos padrão `zlib` e `szip`, porque a v0.1 não comprime, e só com a API C, sem `cpp` nem `hl`.
+
+- Licença BSD-3-Clause, conferida no `LICENSE` da tag 2.3.0 do repositório oficial em 19/12/2026.
+- Compilou no MinGW em 3,5 min, nas duas configurações.
+- O `io_hdf5` grava e lê pelo driver `core`, sem arquivo de apoio, com `H5Fget_file_image` e `H5Pset_file_image`. Assim, recebe e devolve bytes (seção 3.2).
+- O HDF5 imprime os próprios erros na saída de erro. O `io_hdf5` desliga essa impressão durante cada chamada e devolve os erros como exceção.
+
+### D44. Exportação VTU
+
+**Decidido:** XML `UnstructuredGrid` em texto, gerado por código próprio, sem dependência, com 17 algarismos significativos. Leva a malha, A, B e o índice da região.
+
+### D45. Conferência com o ParaView
+
+**Decidido:** na tarefa Linux g++ da CI, o `run` resolve o exemplo, o `export` gera o VTU, e um script com o VTK 9.7.2 do PyPI (BSD-3, o mesmo leitor do ParaView) abre os dois arquivos e confere contagens e campos. Ericson abre os dois no ParaView uma vez, e a captura entra no README.
+
+### D46. Dependências só em release
+
+**Decidido:** triplets próprios em `triplets/`, com as mesmas variáveis dos triplets do vcpkg e mais `VCPKG_BUILD_TYPE=release`. O vcpkg compila só a versão release das dependências, e o nosso código continua em Debug; com o GCC e o Clang, misturar as duas não muda a ABI.
+
+- Motivo: a tarefa do Windows levou de 12,8 a 16,6 min no M3. Com o HDF5, que na CI do Windows deve levar uns 8 min, ela passaria do limite de 20 min da D7.
+- Corta pela metade a compilação do Gmsh e do HDF5 e mantém a D15: sem cache e só com `actions/checkout`.
+
+### D47. Avisos de licença nos binários
+
+**Decidido:** a BSD-3 do HDF5, com o aviso do LLNL, exige reproduzir os avisos nos binários distribuídos. O M4 não publica binários sem pedido de Ericson, então o arquivo de avisos de terceiros entra junto com o pedido de publicação da v0.1.
+
 ---
 
 ## 3. Arquitetura
@@ -495,6 +569,7 @@ CMakeLists.txt  CMakePresets.json  vcpkg.json  vcpkg-configuration.json
 .github/scripts/             scripts da CI
 docs/DESIGN.md  docs/logo.svg
 ports/gmsh/                  porta própria do Gmsh (D7)
+triplets/                    triplets do vcpkg só em release (D46)
 format/                      tudo aqui sob MIT
   LICENSE
   SPEC.md
@@ -515,7 +590,7 @@ tests/{common,unit,cli,verification,regression}/
 |---|---|---|---|
 | Eigen | Álgebra linear esparsa | MPL-2.0 | 5.0.1 |
 | jsoncons | JSON e JSON Schema 2020-12 | BSL-1.0 | 1.9.0 |
-| HDF5 | Resultados | BSD-3-Clause | 2.3.0 |
+| HDF5 | Resultados, só a API C e sem compressão (D43) | BSD-3-Clause | 2.3.0 |
 | Gmsh | Malha | GPL-2.0-or-later, com exceção para Netgen, METIS, OpenCASCADE e ParaView | 4.15.2, por porta própria (D7) |
 | Catch2 | Testes | BSL-1.0; os scripts CMake de descoberta de testes são BSD-3-Clause | 3.16.1 |
 | jsonschema (Python) | Validador externo de `format/`, só na CI (D25) | MIT | 4.26.0, no PyPI |
@@ -774,3 +849,13 @@ Ao decidir um item da seção 2, mudar o estado dele para "decidido" e acrescent
 | 19/12/2026 | D35 | Ponto fixo com até 2000 iterações no teste do caso 4; exemplo e padrão de 200 mantidos | Precisa de 571 iterações; mudar o padrão mudaria o formato |
 | 19/12/2026 | D34 | GetDP na malha do exemplo, exportada em MSH 2.2 por um programa em `tests/regression` | Comparar o solver, e não a discretização, que erra 3% em 2 mm |
 | 19/12/2026 | M3 | Encerrado por Ericson, com os cinco critérios cumpridos e a CI verde | Aceite do marco |
+| 19/12/2026 | D9 | VTKHDF 1.0 em `/VTKHDF` e grupo `/run`, sem hash nem commit | O ParaView abre direto; a malha sem tempo não mudou desde a 1.0 |
+| 19/12/2026 | D39 | Especificação dos resultados em `format/RESULTS.md`, sob MIT | Mesmo caminho da entrada (D18) |
+| 19/12/2026 | D40 | `azfem status` compara a entrada com `/run/input`, byte a byte | A entrada já está no resultado; dispensa SHA-256 |
+| 19/12/2026 | D41 | `run`, `export` e `status` com caminhos explícitos; `run` sai com 3 sem convergência | Sem convenção de nomes; scripts distinguem a não convergência |
+| 19/12/2026 | D42 | Versão de `project()` no resultado, sem o commit do Git | O commit lido na configuração fica desatualizado |
+| 19/12/2026 | D43 | HDF5 2.3.0, só a API C, sem zlib e szip, em memória | Mínimo para gravar e ler; `io_hdf5` só troca bytes |
+| 19/12/2026 | D44 | VTU em XML texto, por código próprio | Sem dependência; legível |
+| 19/12/2026 | D45 | Leitores do VTK 9.7.2 na CI e conferência manual no ParaView | Mesmo leitor do ParaView, automático |
+| 19/12/2026 | D46 | Dependências só em release, por triplets próprios | Mantém a CI abaixo de 20 min sem cache |
+| 19/12/2026 | D47 | Avisos de licença dos binários no pedido de publicação da v0.1 | O M4 não publica binários |
