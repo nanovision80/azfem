@@ -689,27 +689,9 @@ Transferida para `format/` no M1 (D18). A especificação está em [`format/SPEC
 
 ## 6. Formato de resultados
 
-Esta seção é o rascunho. No M4 ela é transferida para `format/`, como a seção 5 foi no M1.
+Transferida para `format/` no M4 (D39). A especificação está em [`format/RESULTS.md`](../format/RESULTS.md). As decisões que a moldaram são D9 e D39 a D44.
 
-Um arquivo `.vtkhdf` por execução.
-
-```
-/VTKHDF              malha e campos, conforme a norma VTKHDF
-  Points, Connectivity, Offsets, Types
-  PointData/A
-  CellData/B, CellData/region
-/run                 grupo próprio, ignorado pelo ParaView
-  input              JSON original, byte a byte
-  effective_input    JSON com todos os padrões preenchidos
-  residuals          histórico de convergência
-  @input_sha256  @software_version  @git_commit  @status
-```
-
-- O hash acusa resultado desatualizado em relação à entrada.
-- `effective_input` garante reprodução mesmo se um valor padrão mudar no futuro.
-- Em P1, B é constante em cada elemento, portanto guardá-lo por célula não perde nada.
-
-Testei arquivos com esse arranjo no leitor do VTK 9.7.2, com o grupo extra presente. Ele abriu A e B e exportou VTU. O mesmo leitor também aceitou uma série de três passos de tempo, útil para o futuro.
+Antes do M4, arquivos com esse arranjo foram testados no leitor do VTK 9.7.2: ele abriu A e B, exportou VTU, aceitou o grupo `/run` e também uma série de três passos de tempo, útil para o futuro.
 
 ---
 

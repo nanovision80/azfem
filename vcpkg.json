@@ -4,6 +4,7 @@
     "catch2",
     "eigen3",
     "gmsh",
+    { "name": "hdf5", "default-features": false },
     "jsoncons"
   ]
 }
