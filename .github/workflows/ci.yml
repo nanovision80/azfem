@@ -39,6 +39,14 @@ jobs:
         run: cmake --build --preset dev
       - name: Testar
         run: ctest --preset dev
+      - name: Abrir os resultados no leitor do VTK, o do ParaView (D45)
+        if: matrix.cxx == 'g++'
+        run: |
+          build/dev/apps/cli/azfem run format/examples/conductor_in_steel_box.json "$RUNNER_TEMP/exemplo.vtkhdf"
+          build/dev/apps/cli/azfem export "$RUNNER_TEMP/exemplo.vtkhdf" "$RUNNER_TEMP/exemplo.vtu"
+          python3 -m venv "$RUNNER_TEMP/vtk"
+          "$RUNNER_TEMP/vtk/bin/pip" install --quiet vtk==9.7.2
+          "$RUNNER_TEMP/vtk/bin/python" .github/scripts/check_vtk.py "$RUNNER_TEMP/exemplo.vtkhdf" "$RUNNER_TEMP/exemplo.vtu"
 
   windows:
     name: Windows (MinGW-w64 g++)
