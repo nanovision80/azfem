@@ -40,8 +40,11 @@ vcpkg_cmake_build(TARGET lib)
 set(library "${VCPKG_TARGET_STATIC_LIBRARY_PREFIX}gmsh${VCPKG_TARGET_STATIC_LIBRARY_SUFFIX}")
 file(INSTALL "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-rel/${library}"
      DESTINATION "${CURRENT_PACKAGES_DIR}/lib")
-file(INSTALL "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-dbg/${library}"
-     DESTINATION "${CURRENT_PACKAGES_DIR}/debug/lib")
+# Com VCPKG_BUILD_TYPE=release, como nos triplets do projeto (D46), não há versão de depuração.
+if(NOT VCPKG_BUILD_TYPE)
+    file(INSTALL "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-dbg/${library}"
+         DESTINATION "${CURRENT_PACKAGES_DIR}/debug/lib")
+endif()
 file(INSTALL "${source_path}/api/gmsh.h" DESTINATION "${CURRENT_PACKAGES_DIR}/include")
 file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/gmsh-config.cmake"
      DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
